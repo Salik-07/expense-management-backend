@@ -1,0 +1,17 @@
+# Local MongoDB for development.
+# Start:  docker compose up -d
+# Status: docker compose ps          (expense-mongo should show "Up")
+# Stop:   docker compose down        (data is kept in the "mongo-data" volume)
+# Reset:  docker compose down -v     (also deletes all data)
+services:
+  mongo:
+    image: mongo:8
+    container_name: expense-mongo
+    ports:
+      - "127.0.0.1:27017:27017"   # reachable only from this computer
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
