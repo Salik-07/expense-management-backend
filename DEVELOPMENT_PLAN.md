@@ -2,7 +2,7 @@
 
 Built from `Expense-Management-Assignment 1.md` (the brief) and `Expense-Management-System-Visual-Guide.pdf` (the guide).
 
-**How we work:** one step at a time. Each step is one small, reviewable change that builds and passes its tests. You review it, ask questions, and then I commit and push. Tests are written in the same step as the feature they cover, not saved for the end.
+**How we work:** one step at a time. Each step is one small, reviewable change that builds and passes its tests. You review it, ask questions, and then I commit and push. Tests are written in the same step as the feature they cover, not saved for the end. Each step also lists a **Manual check**: what to try by hand (Postman, Swagger or DataGrip) before approving the commit.
 
 Status: `[ ]` not started · `[~]` in progress · `[x]` done and pushed
 
@@ -85,11 +85,12 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 
 ## Phase 2: Users, login and security
 
-### [ ] Step 2.1: Error handling foundation
-- `ErrorResponse` (timestamp, status, error, message, path)
-- Custom exceptions: `ResourceNotFoundException`, `DuplicateEmailException`, `InvalidStatusTransitionException`, `InvalidDateRangeException`
-- `GlobalExceptionHandler` (`@RestControllerAdvice`): validation field map (400), bad JSON / bad parameter (400), 404, 409, catch-all 500 (logged, generic message)
-- Tests: exception → status + JSON shape
+### [x] ~~Step 2.1: Error handling foundation~~
+- ~~`ErrorResponse` (timestamp, status, error, message, path)~~
+- ~~Custom exceptions: `ResourceNotFoundException`, `DuplicateEmailException`, `InvalidStatusTransitionException`, `InvalidDateRangeException`~~
+- ~~`GlobalExceptionHandler` (`@RestControllerAdvice`): validation field map (400), bad JSON / bad parameter (400), 404, 409, catch-all 500 (logged, generic message)~~
+- ~~Tests: exception → status + JSON shape~~
+- ~~Manual check: run `GlobalExceptionHandlerTest` (13 green); unknown URL, e.g. `GET /api/does-not-exist` → 404 in our JSON shape~~
 
 ### [ ] Step 2.2: Registration
 - Add `spring-boot-starter-security`. Temporary `SecurityConfig`: BCrypt `PasswordEncoder`, stateless, `/api/auth/**` public
@@ -97,6 +98,7 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - `UserService.register`: normalize email, check duplicate (409), hash password, role = EMPLOYEE, `createdAt = Instant.now()`, log userId
 - `AuthController`: `POST /api/auth/register` → 201
 - Tests: successful registration, duplicate email (service + controller)
+- Manual check: register → 201 without a password in the response, user visible in DataGrip with a BCrypt hash (`$2a$...`); blank name / bad email → 400 field map; same email twice (any letter case) → 409; broken JSON → 400
 
 ### [ ] Step 2.3: Login + JWT generation
 - Add jjwt. `JwtService`: generate and parse token (claims: sub=email, userId, role, iat, exp), secret + expiry from properties
@@ -104,16 +106,19 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - `POST /api/auth/login` → `{token, tokenType, expiresIn}`. Bad credentials → 401
 - JWT secret: env variable `JWT_SECRET` in dev, fixed fake value in test
 - Tests: successful login, invalid login
+- Manual check: login with the registered user → token; wrong password and unknown email → same 401 message; paste the token into jwt.io to see its claims (no password inside)
 
 ### [ ] Step 2.4: Protecting endpoints
 - `JwtAuthenticationFilter`: read `Bearer` header, validate, put user in the security context. Never log the token
 - `SecurityConfig` URL rules per role (the permission matrix in guide §5.5), `/error` permitted
 - `RestAuthenticationEntryPoint` (401 JSON) and `RestAccessDeniedHandler` (403 JSON)
 - Tests: no token → 401, wrong role → 403
+- Manual check: protected endpoint without a token → 401 JSON; with a garbage or expired token → 401; employee token on a manager-only URL → 403 JSON
 
 ### [ ] Step 2.5: Dev seed data
 - `DataSeeder` (`@Profile("dev")`, only on an empty DB): admin, manager, employee accounts (guide §15.3)
 - Sample expenses are added to the seeder in step 3.1
+- Manual check: start with an empty `expense_dev` → three users created and log in as each; restart → no duplicates created
 
 ### [ ] Step 2.6: Refresh tokens and logout
 - Access token gets a unique id (`jti`) claim
@@ -123,12 +128,14 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - `JwtAuthenticationFilter` rejects revoked access tokens
 - Refresh token lifetime per profile (e.g. 7 days dev, short in test)
 - Tests: refresh success, reuse of a revoked refresh token → 401, logout then call API → 401
+- Manual check: refresh → new token pair; reuse the old refresh token → 401; logout, then call an API with the old access token → 401
 
 ### [ ] Step 2.7: Swagger UI
 - Add springdoc-openapi (version compatible with Boot 4)
 - OpenAPI config: title/version + Bearer auth scheme ("Authorize" button)
 - Permit `/swagger-ui/**` and `/v3/api-docs/**` in `SecurityConfig`
 - Endpoint descriptions are added as each controller is built
+- Manual check: open `http://localhost:8080/swagger-ui.html`, log in, click Authorize, call a protected endpoint from the page
 
 ---
 
@@ -141,12 +148,14 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - `GET /api/expenses/my` (paginated, newest first), `GET /api/expenses/{id}` (owner, or any manager/admin; else 403; missing → 404)
 - Seed sample expenses
 - Tests: expense creation, expense not found, unauthorized access
+- Manual check: create → 201 with `Location` header and PENDING status; amount 0 / missing category / future date → 400; unknown id → 404; another employee's expense → 403; "my expenses" newest first, `?page=&size=` works
 
 ### [ ] Step 3.2: Update and cancel
 - `PUT /api/expenses/{id}`: owner only, PENDING only, editable fields only
 - `PATCH /api/expenses/{id}/cancel`: owner only, PENDING only → CANCELLED
 - One shared `ensurePending` rule → 409
 - Tests: invalid status transition, non-owner update → 403
+- Manual check: update and cancel a pending expense → 200; update or cancel a cancelled one → 409; another employee's → 403
 
 ### [ ] Step 3.3: Review (approve / reject)
 - `GET /api/expenses/pending` (paginated, oldest first)
@@ -154,6 +163,7 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - Concurrent review → 409 (`OptimisticLockingFailureException`)
 - Logging for approval and rejection
 - Tests: approval, rejection, approve twice → 409, employee approves → 403
+- Manual check: pending queue oldest first; approve → reviewedBy/reviewedAt set; approve again → 409; reject without a reason → 400; employee approves → 403; manager approves own expense → 403
 
 ### [ ] Step 3.4: Request More Information (D5)
 - Add `NEEDS_INFO` to `ExpenseStatus`
@@ -163,6 +173,7 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - Replace the single "PENDING only" check with one clear transition rule per action, so all status rules stay in one place
 - Logging for info requests and resubmissions
 - Tests: request info, resubmit → PENDING, approve while NEEDS_INFO → 409, employee requests info → 403
+- Manual check: request info → NEEDS_INFO with the message; approve it → 409; owner updates → back to PENDING
 
 ### [ ] Step 3.5: Receipt uploads
 - Expense gets receipt fields (GridFS file id, file name, content type)
@@ -170,10 +181,12 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - `GET /api/expenses/{id}/receipt`: download (owner, manager, admin); no receipt → 404
 - Upload size limits in `application.properties`; too large / wrong type → 400
 - Tests: upload success, wrong type, non-owner → 403, approved expense → 409
+- Manual check: upload a PDF → visible in DataGrip (`fs.files`); download it back intact; `.txt` or a file over 5 MB → 400
 
 ### [ ] Step 3.6: Admin delete
 - `DELETE /api/expenses/{id}` → 204 (ADMIN only), also deletes its receipt file
 - Tests: 204, 404
+- Manual check: admin delete → 204 and the receipt file is gone too; delete again → 404; manager delete → 403
 
 ---
 
@@ -185,12 +198,14 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - Employees only see their own; managers/admins see all
 - Validation: bad enum/Instant → 400, `from > to` or `min > max` → 400
 - Tests: filters combined, employee scoping, invalid ranges
+- Manual check: each filter alone and combined; employee only sees own; `?status=DONE` → 400; `from` after `to` → 400; `minAmount` > `maxAmount` → 400
 
 ### [ ] Step 4.2: Monthly summary
 - `DateRangeUtil`: year + month → UTC `Instant` range
 - `ExpenseSummaryCalculator`: Java Streams for count, totals, per-status amounts, `groupingBy` category
 - `GET /api/reports/expenses/monthly?year=&month=` (MANAGER/ADMIN), month outside 1–12 → 400
 - Tests: monthly calculation with known numbers, empty month, invalid month
+- Manual check: totals match the seed data by hand (approved + rejected + pending = total); empty month → zeros; `month=13` → 400; employee → 403
 
 ### [ ] Step 4.3: Background report (multithreading)
 - `ReportJob` document + `ReportStatus` enum + `ReportJobRepository`
@@ -198,6 +213,7 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - `ReportWorker` (`@Async`, separate bean): RUNNING → COMPLETED/FAILED, logs start, finish and duration
 - `POST /api/reports/expenses/monthly/generate` → 202 + jobId, `GET /api/reports/jobs/{jobId}` → status/result
 - Tests: job created and returned immediately, worker success and failure
+- Manual check: generate → 202 at once; poll the job until COMPLETED; log shows `report-` thread names and the duration
 
 ---
 
@@ -209,10 +225,12 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - `PATCH /api/admin/users/{id}/status` (deactivate/reactivate; deactivating also revokes their refresh tokens)
 - `DELETE /api/admin/users/{id}` → 204; user has expenses → 409; last admin → 409; removes their refresh tokens
 - Tests: create manager, duplicate email, last-admin guard, delete user with expenses → 409
+- Manual check: create a manager and log in as them; deactivate a user → their login fails with 401; demote or delete the last admin → 409; delete a user with expenses → 409
 
 ### [ ] Step 5.2: System report
 - `GET /api/reports/system` (ADMIN): users by role, expenses and amounts by status, top categories (Streams)
 - Tests: calculation
+- Manual check: numbers match DataGrip counts; manager → 403
 
 ---
 

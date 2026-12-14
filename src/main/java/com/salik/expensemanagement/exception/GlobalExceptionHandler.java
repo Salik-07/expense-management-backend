@@ -1,0 +1,156 @@
+package com.salik.expensemanagement.exception;
+
+import com.salik.expensemanagement.dto.response.ErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Turns exceptions thrown by controllers and services into clean JSON error responses,
+ * so no method has to build error responses itself.
+ *
+ * Each @ExceptionHandler method below says "when this exception happens, answer like this".
+ * Spring picks the most specific matching handler; the last one catches everything else.
+ *
+ * Note: errors raised by the security filters (missing/invalid token → 401, wrong role → 403) happen
+ * before a controller is reached, so they never come here. They get their own handlers in Step 2.4.
+ */
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    // ---------- 400 BAD REQUEST ----------
+
+    /**
+     * A @Valid request body failed validation. Returns a field → message map, as the brief shows:
+     * { "amount": "Amount must be greater than zero", "category": "Category is required" }
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleBodyValidation(MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(fe -> errors.putIfAbsent(fe.getField(), fe.getDefaultMessage()));
+        log.warn("Validation failed. fields={}", errors.keySet()); // field names only, never the values
+        return ResponseEntity.badRequest().body(errors);
+    }
+
+    /**
+     * A validated request parameter failed, e.g. ?month=13 with @Max(12). Same field → message map.
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<Map<String, String>> handleParameterValidation(HandlerMethodValidationException ex) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        ex.getParameterValidationResults().forEach(result -> {
+            String name = result.getMethodParameter().getParameterName();
+            result.getResolvableErrors().stream().findFirst()
+                    .ifPresent(error -> errors.putIfAbsent(name, error.getDefaultMessage()));
+        });
+        log.warn("Validation failed. parameters={}", errors.keySet());
+        return ResponseEntity.badRequest().body(errors);
+    }
+
+    /** A URL value has the wrong type, e.g. ?status=DONE (not a status) or ?from=yesterday (not an Instant). */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex,
+                                                           HttpServletRequest request) {
+        String message = "Invalid value for parameter '" + ex.getName() + "'";
+        log.warn("Bad request parameter. parameter={}", ex.getName());
+        return build(HttpStatus.BAD_REQUEST, message, request);
+    }
+
+    /** The body is not valid JSON, or a field has the wrong type (e.g. "category": "PIZZA", "amount": "abc"). */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex,
+                                                             HttpServletRequest request) {
+        log.warn("Unreadable request body on {}", request.getRequestURI());
+        return build(HttpStatus.BAD_REQUEST, "Malformed JSON or invalid field value", request);
+    }
+
+    /** A search range makes no sense, e.g. from > to or minAmount > maxAmount. */
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidRange(InvalidDateRangeException ex,
+                                                           HttpServletRequest request) {
+        log.warn("Invalid range: {}", ex.getMessage());
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    // ---------- 404 NOT FOUND ----------
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
+        log.warn(ex.getMessage());
+        return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+    }
+
+    // ---------- 409 CONFLICT ----------
+
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateEmail(DuplicateEmailException ex, HttpServletRequest request) {
+        log.warn("Duplicate email rejected");
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    /**
+     * MongoDB's unique index refused a duplicate. Catches the rare case where two requests pass the
+     * "email already used?" check at the same moment and both try to insert.
+     */
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateKey(DuplicateKeyException ex, HttpServletRequest request) {
+        log.warn("Duplicate key rejected by MongoDB on {}", request.getRequestURI());
+        return build(HttpStatus.CONFLICT, "A record with the same unique value already exists", request);
+    }
+
+    @ExceptionHandler(InvalidStatusTransitionException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidTransition(InvalidStatusTransitionException ex,
+                                                                HttpServletRequest request) {
+        log.warn(ex.getMessage());
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    /** Two people changed the same expense at the same moment (@Version on Expense). The second one loses. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleConcurrentUpdate(OptimisticLockingFailureException ex,
+                                                               HttpServletRequest request) {
+        log.warn("Concurrent update rejected on {}", request.getRequestURI());
+        return build(HttpStatus.CONFLICT, "This record was changed by someone else. Reload it and try again", request);
+    }
+
+    // ---------- Everything else ----------
+
+    /**
+     * The catch-all. Two kinds of exception end up here:
+     *  1. Spring's own web errors (unknown URL → 404, wrong HTTP method → 405, missing parameter → 400...).
+     *     They already know their status code, so we keep it and only change the JSON shape to ours.
+     *  2. Real bugs. Logged with the full stack trace; the client only gets a generic 500 message,
+     *     never internal details.
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request) {
+        if (ex instanceof org.springframework.web.ErrorResponse springError) {
+            HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
+            String message = springError.getBody().getDetail() != null
+                    ? springError.getBody().getDetail()
+                    : status.getReasonPhrase();
+            log.warn("Request failed with {} on {}", status.value(), request.getRequestURI());
+            return build(status, message, request);
+        }
+        log.error("Unexpected error on {}", request.getRequestURI(), ex);
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request);
+    }
+
+    private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request) {
+        return ResponseEntity.status(status).body(ErrorResponse.of(status, message, request.getRequestURI()));
+    }
+}
