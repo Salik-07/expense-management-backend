@@ -70,12 +70,12 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~`application-test.properties`: port 8081, DB `expense_test`, WARN logs, JWT expiry 300~~
 - ~~Remove the generated `contextLoads` test (it would need a running DB), so `./mvnw test` passes without MongoDB~~
 
-### [ ] Step 1.2: Enums and models
-- Add Lombok (with its annotation processor setup in `pom.xml`)
-- Enums: `Role`, `ExpenseCategory`, `ExpenseStatus`
-- `User` document: id, name, email (unique index), password (hash), role, active, createdAt (`Instant`)
-- `Expense` document: all brief fields, `BigDecimal amount` stored as `DECIMAL128`, `Instant` dates, indexes, `@Version`
-- Check in MongoDB that the indexes are created
+### [x] ~~Step 1.2: Enums and models~~
+- ~~Add Lombok (with its annotation processor setup in `pom.xml`)~~
+- ~~Enums: `Role`, `ExpenseCategory`, `ExpenseStatus`~~
+- ~~`User` document: id, name, email (unique index), password (hash), role, active, createdAt (`Instant`)~~
+- ~~`Expense` document: all brief fields, `BigDecimal amount` stored as `DECIMAL128`, `Instant` dates, indexes, `@Version`~~
+- ~~Check in MongoDB that the indexes are created~~
 
 ### [ ] Step 1.3: Repositories
 - `UserRepository`: `findByEmail`, `existsByEmail`
