@@ -92,13 +92,13 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: exception → status + JSON shape~~
 - ~~Manual check: run `GlobalExceptionHandlerTest` (13 green); unknown URL, e.g. `GET /api/does-not-exist` → 404 in our JSON shape~~
 
-### [ ] Step 2.2: Registration
-- Add `spring-boot-starter-security`. Temporary `SecurityConfig`: BCrypt `PasswordEncoder`, stateless, `/api/auth/**` public
-- DTOs: `RegisterRequest` (validated), `UserResponse` (no password). `UserMapper`
-- `UserService.register`: normalize email, check duplicate (409), hash password, role = EMPLOYEE, `createdAt = Instant.now()`, log userId
-- `AuthController`: `POST /api/auth/register` → 201
-- Tests: successful registration, duplicate email (service + controller)
-- Manual check: register → 201 without a password in the response, user visible in DataGrip with a BCrypt hash (`$2a$...`); blank name / bad email → 400 field map; same email twice (any letter case) → 409; broken JSON → 400
+### [x] ~~Step 2.2: Registration~~
+- ~~Add `spring-boot-starter-security`. Temporary `SecurityConfig`: BCrypt `PasswordEncoder`, stateless, `/api/auth/**` public~~
+- ~~DTOs: `RegisterRequest` (validated), `UserResponse` (no password). `UserMapper`~~
+- ~~`UserService.register`: normalize email, check duplicate (409), hash password, role = EMPLOYEE, `createdAt = Instant.now()`, log userId~~
+- ~~`AuthController`: `POST /api/auth/register` → 201~~
+- ~~Tests: successful registration, duplicate email (service + controller)~~
+- ~~Manual check: register → 201 without a password in the response, user visible in DataGrip with a BCrypt hash (`$2a$...`); blank name / bad email → 400 field map; same email twice (any letter case) → 409; broken JSON → 400~~
 
 ### [ ] Step 2.3: Login + JWT generation
 - Add jjwt. `JwtService`: generate and parse token (claims: sub=email, userId, role, iat, exp), secret + expiry from properties
