@@ -77,9 +77,9 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~`Expense` document: all brief fields, `BigDecimal amount` stored as `DECIMAL128`, `Instant` dates, indexes, `@Version`~~
 - ~~Check in MongoDB that the indexes are created~~
 
-### [ ] Step 1.3: Repositories
-- `UserRepository`: `findByEmail`, `existsByEmail`
-- `ExpenseRepository`: the brief's three methods, plus pending queue (oldest first), "my expenses" (newest first) and the month range query
+### [x] ~~Step 1.3: Repositories~~
+- ~~`UserRepository`: `findByEmail`, `existsByEmail`~~
+- ~~`ExpenseRepository`: the brief's three methods, plus pending queue (oldest first), "my expenses" (newest first) and the month range query~~
 
 ---
 
