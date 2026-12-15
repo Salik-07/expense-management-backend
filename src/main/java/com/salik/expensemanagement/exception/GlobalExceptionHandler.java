@@ -8,6 +8,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -84,6 +85,19 @@ public class GlobalExceptionHandler {
                                                            HttpServletRequest request) {
         log.warn("Invalid range: {}", ex.getMessage());
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    // ---------- 401 UNAUTHORIZED ----------
+
+    /**
+     * Login failed: unknown email, wrong password or deactivated account.
+     * All get the same message, so nobody can find out which emails have an account (D13).
+     * The email is not logged; the exception type says what went wrong.
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
+        log.warn("Login failed: {}", ex.getClass().getSimpleName());
+        return build(HttpStatus.UNAUTHORIZED, "Invalid email or password", request);
     }
 
     // ---------- 404 NOT FOUND ----------

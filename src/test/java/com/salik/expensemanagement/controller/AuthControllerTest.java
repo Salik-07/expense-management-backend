@@ -5,6 +5,7 @@ import com.salik.expensemanagement.dto.response.UserResponse;
 import com.salik.expensemanagement.exception.DuplicateEmailException;
 import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.security.SecurityConfig;
+import com.salik.expensemanagement.service.AuthService;
 import com.salik.expensemanagement.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private AuthService authService;
 
     // SecurityConfig defines a real AuthenticationManager that needs CustomUserDetailsService (and so MongoDB).
     // @WebMvcTest doesn't load services, so the manager is replaced by a mock here.
