@@ -17,7 +17,7 @@ This is the owner's final assignment for learning Java and Spring Boot. Build it
 1. Work one step of `DEVELOPMENT_PLAN.md` at a time, and one task (bullet) at a time when asked ("start task 2 of step 3.1").
 2. After each task, summarize what changed and why, in simple terms. The owner is a backend beginner: explain concepts plainly and briefly.
 3. Tests are written in the same step as the feature. Each step also has a "Manual check" line.
-4. Never commit or push until the owner says so. Commit messages: "Step X.Y: <summary>".
+4. Never commit or push until the owner says so. After each task, the owner reviews it; once approved, commit and push that task before starting the next one. Commit messages: "Step X.Y task N: <summary>" for a task, "Step X.Y: <summary>" for the commit that completes a step.
 5. When a step is committed, mark it `[x]` and wrap its heading and bullets in `~~...~~` in `DEVELOPMENT_PLAN.md`, and strike through the requirement lines it covers in `Expense-Management-Assignment 1.md`. Only strike what is really done; ongoing rules (constructor injection, no field injection, controllers never use repositories) are struck in Step 6.1.
 6. When asked to "add this as a comment", put the explanation into the code as a comment.
 

@@ -2,7 +2,7 @@
 
 Built from `Expense-Management-Assignment 1.md` (the brief) and `Expense-Management-System-Visual-Guide.pdf` (the guide).
 
-**How we work:** one step at a time. Each step is one small, reviewable change that builds and passes its tests. You review it, ask questions, and then I commit and push. Tests are written in the same step as the feature they cover, not saved for the end. Each step also lists a **Manual check**: what to try by hand (Postman, Swagger or DataGrip) before approving the commit.
+**How we work:** one step at a time. Each step is one small, reviewable change that builds and passes its tests. You review it, ask questions, and then I commit and push. Inside a step, each finished task is also reviewed, committed and pushed before the next task starts. Tests are written in the same step as the feature they cover, not saved for the end. Each step also lists a **Manual check**: what to try by hand (Postman, Swagger or DataGrip) before approving the commit.
 
 Status: `[ ]` not started · `[~]` in progress · `[x]` done and pushed
 
@@ -100,7 +100,7 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: successful registration, duplicate email (service + controller)~~
 - ~~Manual check: register → 201 without a password in the response, user visible in DataGrip with a BCrypt hash (`$2a$...`); blank name / bad email → 400 field map; same email twice (any letter case) → 409; broken JSON → 400~~
 
-### [ ] Step 2.3: Login + JWT generation
+### [~] Step 2.3: Login + JWT generation
 - Add jjwt. `JwtService`: generate and parse token (claims: sub=email, userId, role, iat, exp), secret + expiry from properties
 - `CustomUserDetails` + `CustomUserDetailsService` (inactive user can't log in), `AuthenticationManager` bean
 - `POST /api/auth/login` → `{token, tokenType, expiresIn}`. Bad credentials → 401

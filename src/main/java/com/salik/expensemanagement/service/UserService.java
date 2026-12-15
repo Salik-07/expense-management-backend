@@ -56,7 +56,7 @@ public class UserService {
      * In Turkish, "I".toLowerCase() gives "ı", a dotless i, which would break
      * email matching. Locale.ROOT gives the same result everywhere.
      */
-    static String normalizeEmail(String email) {
+    public static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 }

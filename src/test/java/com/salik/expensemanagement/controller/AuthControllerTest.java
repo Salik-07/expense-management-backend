@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -40,6 +41,11 @@ class AuthControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    // SecurityConfig defines a real AuthenticationManager that needs CustomUserDetailsService (and so MongoDB).
+    // @WebMvcTest doesn't load services, so the manager is replaced by a mock here.
+    @MockitoBean
+    private AuthenticationManager authenticationManager;
 
     private static final String VALID_BODY =
             "{\"name\":\"Ali Khan\",\"email\":\"ali@example.com\",\"password\":\"password123\"}";
