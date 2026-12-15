@@ -1,6 +1,8 @@
 package com.salik.expensemanagement.controller;
 
+import com.salik.expensemanagement.dto.request.LoginRequest;
 import com.salik.expensemanagement.dto.request.RegisterRequest;
+import com.salik.expensemanagement.dto.response.LoginResponse;
 import com.salik.expensemanagement.dto.response.UserResponse;
 import com.salik.expensemanagement.exception.DuplicateEmailException;
 import com.salik.expensemanagement.model.Role;
@@ -13,6 +15,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -30,8 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Web-layer tests for AuthController.
  *
  * @WebMvcTest starts only the web layer: this controller, GlobalExceptionHandler, Jackson and
- * Spring Security (with our SecurityConfig imported). No MongoDB, no services: UserService is
- * replaced by a Mockito mock (@MockitoBean) whose answers each test scripts.
+ * Spring Security (with our SecurityConfig imported). No MongoDB, no services: UserService and
+ * AuthService are replaced by Mockito mocks (@MockitoBean) whose answers each test scripts.
  */
 @WebMvcTest(AuthController.class)
 @Import(SecurityConfig.class)
@@ -111,5 +115,51 @@ class AuthControllerTest {
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isCreated());
+    }
+
+    // ---------- login ----------
+
+    private static final String LOGIN_BODY = "{\"email\":\"ali@example.com\",\"password\":\"password123\"}";
+
+    @Test
+    void login_validCredentials_returns200WithBearerToken() throws Exception {
+        when(authService.login(any(LoginRequest.class))).thenReturn(LoginResponse.bearer("header.payload.signature", 3600));
+
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(LOGIN_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("header.payload.signature"))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").value(3600));
+    }
+
+    @Test
+    void login_wrongPasswordOrUnknownEmail_returns401() throws Exception {
+        // Spring reports both cases as BadCredentialsException
+        when(authService.login(any(LoginRequest.class))).thenThrow(new BadCredentialsException("Bad credentials"));
+
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(LOGIN_BODY))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Invalid email or password"));
+    }
+
+    @Test
+    void login_deactivatedUser_returnsSame401Message() throws Exception {
+        // Spring's own message would be "User is disabled"; we must not reveal that the account exists (D13)
+        when(authService.login(any(LoginRequest.class))).thenThrow(new DisabledException("User is disabled"));
+
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(LOGIN_BODY))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Invalid email or password"));
+    }
+
+    @Test
+    void login_missingFields_returns400AndSkipsService() throws Exception {
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.email").value("Email is required"))
+                .andExpect(jsonPath("$.password").value("Password is required"));
+
+        verify(authService, never()).login(any());
     }
 }

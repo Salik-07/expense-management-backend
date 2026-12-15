@@ -100,13 +100,13 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: successful registration, duplicate email (service + controller)~~
 - ~~Manual check: register → 201 without a password in the response, user visible in DataGrip with a BCrypt hash (`$2a$...`); blank name / bad email → 400 field map; same email twice (any letter case) → 409; broken JSON → 400~~
 
-### [~] Step 2.3: Login + JWT generation
-- Add jjwt. `JwtService`: generate and parse token (claims: sub=email, userId, role, iat, exp), secret + expiry from properties
-- `CustomUserDetails` + `CustomUserDetailsService` (inactive user can't log in), `AuthenticationManager` bean
-- `POST /api/auth/login` → `{token, tokenType, expiresIn}`. Bad credentials → 401
-- JWT secret: env variable `JWT_SECRET` in dev, fixed fake value in test
-- Tests: successful login, invalid login
-- Manual check: login with the registered user → token; wrong password and unknown email → same 401 message; paste the token into jwt.io to see its claims (no password inside)
+### [x] ~~Step 2.3: Login + JWT generation~~
+- ~~Add jjwt. `JwtService`: generate and parse token (claims: sub=email, userId, role, iat, exp), secret + expiry from properties~~
+- ~~`CustomUserDetails` + `CustomUserDetailsService` (inactive user can't log in), `AuthenticationManager` bean~~
+- ~~`POST /api/auth/login` → `{token, tokenType, expiresIn}`. Bad credentials → 401~~
+- ~~JWT secret: env variable `JWT_SECRET` in dev, fixed fake value in test~~
+- ~~Tests: successful login, invalid login~~
+- ~~Manual check: login with the registered user → token; wrong password and unknown email → same 401 message; paste the token into jwt.io to see its claims (no password inside)~~
 
 ### [ ] Step 2.4: Protecting endpoints
 - `JwtAuthenticationFilter`: read `Bearer` header, validate, put user in the security context. Never log the token

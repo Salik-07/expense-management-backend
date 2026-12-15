@@ -8,7 +8,7 @@ Build a Spring Boot REST API that allows employees to submit expenses and manage
 
 The system should support:
 
-- User registration and login
+- ~~User registration and login~~
 - JWT-based authentication
 - Role-based authorization
 - Expense submission
@@ -169,13 +169,13 @@ POST /api/auth/register
 
 ## 3. User Login and JWT Authentication
 
-### Endpoint
+### ~~Endpoint~~
 
 ```text
 POST /api/auth/login
 ```
 
-### Request
+### ~~Request~~
 
 ```json
 {
@@ -184,7 +184,7 @@ POST /api/auth/login
 }
 ```
 
-### Response
+### ~~Response~~
 
 ```json
 {
@@ -198,14 +198,14 @@ POST /api/auth/login
 
 Research and implement the following:
 
-- JWT token generation
+- ~~JWT token generation~~
 - JWT token validation
 - JWT authentication filter
-- Password encoding using BCrypt
-- Stateless session management
+- ~~Password encoding using BCrypt~~
+- ~~Stateless session management~~
 - Protected endpoints
 - Role-based authorization
-- Expiration time for tokens
+- ~~Expiration time for tokens~~
 
 Every protected request should include:
 
@@ -587,7 +587,7 @@ Use Jackson for:
 Add logging for:
 
 - ~~User registration~~
-- Login attempts
+- ~~Login attempts~~
 - Expense creation
 - Expense approval and rejection
 - ~~Validation failures~~
@@ -655,8 +655,8 @@ Write unit tests using JUnit and Mockito for:
 
 - ~~Successful user registration~~
 - ~~Duplicate email registration~~
-- Successful login
-- Invalid login
+- ~~Successful login~~
+- ~~Invalid login~~
 - Expense creation
 - Expense not found
 - Expense approval
@@ -680,7 +680,7 @@ Use Mockito stubbing for repository and service dependencies.
 | Scenario | Status |
 |---|---|
 | ~~User registered~~ | ~~`201 CREATED`~~ |
-| Login successful | `200 OK` |
+| ~~Login successful~~ | ~~`200 OK`~~ |
 | Expense created | `201 CREATED` |
 | Data retrieved successfully | `200 OK` |
 | Expense cancelled | `200 OK` |
