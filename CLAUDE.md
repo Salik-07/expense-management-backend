@@ -45,6 +45,6 @@ This is the owner's final assignment for learning Java and Spring Boot. Build it
 ## Commands
 
 - Build and test: `./mvnw clean verify` (tests use mocks, no database needed)
-- Run: `./mvnw spring-boot:run` (dev profile, port 8080, database `expense_dev`)
+- Run: `./mvnw spring-boot:run` (dev profile, port 8080, database `expense_dev`); needs the `JWT_SECRET` environment variable (Base64, 32+ bytes). The test profile has a fixed fake secret.
 - Test profile in PowerShell needs quotes: `.\mvnw spring-boot:run "-Dspring-boot.run.profiles=test"` (port 8081, database `expense_test`)
 - For manual checks by Claude: run the jar with `--spring.profiles.active=test --server.port=8091` so the owner's dev data and running app are untouched, then delete the trial data from `expense_test`
