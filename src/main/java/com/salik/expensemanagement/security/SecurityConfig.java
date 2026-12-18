@@ -2,6 +2,7 @@ package com.salik.expensemanagement.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -15,10 +16,12 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * Security settings.
+ * Security settings: who may call which URL.
  *
- * TEMPORARY version (Step 2.2): only opens the auth endpoints and locks everything else.
- * Step 2.4 replaces the rules with JWT authentication and per-role URL rules.
+ * Authorization happens in two layers (guide §5.5):
+ *   1. URL rules here decide which ROLE may call an endpoint (e.g. only managers and admins approve).
+ *   2. Services decide whether THIS user may touch THIS expense (e.g. only its owner may edit it).
+ *      That depends on the data, so it can't be a URL rule.
  */
 @Configuration
 @EnableWebSecurity
@@ -36,10 +39,40 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .authorizeHttpRequests(auth -> auth
-                        // Register and login must work without being logged in.
+                        // Rules are checked top to bottom and the FIRST match wins,
+                        // so specific URLs (/api/expenses/my) must come before general ones (/api/expenses/*).
+                        // "*" matches one part of the path (an id); "**" matches everything below.
+                        // hasRole("ADMIN") checks for the authority "ROLE_ADMIN" (see CustomUserDetails).
+
+                        // Public: register, login (and from Step 2.6 refresh, logout).
                         // /error must stay open, or errors on public URLs turn into confusing 401/403s.
                         .requestMatchers("/api/auth/**", "/error").permitAll()
-                        // Everything else is locked until Step 2.4 adds real authentication.
+
+                        // Employees submit and manage their own expenses (the service checks "own")
+                        .requestMatchers(HttpMethod.POST, "/api/expenses").hasRole("EMPLOYEE")
+                        .requestMatchers(HttpMethod.GET, "/api/expenses/my").hasRole("EMPLOYEE")
+                        .requestMatchers(HttpMethod.PUT, "/api/expenses/*").hasRole("EMPLOYEE")
+                        .requestMatchers(HttpMethod.PATCH, "/api/expenses/*/cancel").hasRole("EMPLOYEE")
+                        .requestMatchers(HttpMethod.POST, "/api/expenses/*/receipt").hasRole("EMPLOYEE")
+
+                        // Managers and admins review
+                        .requestMatchers(HttpMethod.GET, "/api/expenses/pending").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/expenses/*/approve", "/api/expenses/*/reject",
+                                "/api/expenses/*/request-info").hasAnyRole("MANAGER", "ADMIN")
+
+                        // Only admins delete expenses (D6)
+                        .requestMatchers(HttpMethod.DELETE, "/api/expenses/*").hasRole("ADMIN")
+
+                        // Reports: the system-wide one is admin-only, the rest are for managers and admins
+                        .requestMatchers("/api/reports/system").hasRole("ADMIN")
+                        .requestMatchers("/api/reports/**").hasAnyRole("MANAGER", "ADMIN")
+
+                        // User management
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                        // Everything else just needs a login, e.g. GET /api/expenses/{id}, GET /api/expenses
+                        // and the receipt download: every role may call them, and the service limits
+                        // employees to their own expenses.
                         .anyRequest().authenticated())
                 // Check the "Authorization: Bearer <token>" header before Spring's own login filter,
                 // so the user is known by the time the URL rules are checked.
