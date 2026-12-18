@@ -9,8 +9,8 @@ Build a Spring Boot REST API that allows employees to submit expenses and manage
 The system should support:
 
 - ~~User registration and login~~
-- JWT-based authentication
-- Role-based authorization
+- ~~JWT-based authentication~~
+- ~~Role-based authorization~~
 - Expense submission
 - Expense approval and rejection
 - Expense searching and filtering
@@ -167,7 +167,7 @@ POST /api/auth/register
 
 ---
 
-## 3. User Login and JWT Authentication
+## ~~3. User Login and JWT Authentication~~
 
 ### ~~Endpoint~~
 
@@ -194,20 +194,20 @@ POST /api/auth/login
 }
 ```
 
-### JWT Requirements
+### ~~JWT Requirements~~
 
-Research and implement the following:
+~~Research and implement the following:~~
 
 - ~~JWT token generation~~
-- JWT token validation
-- JWT authentication filter
+- ~~JWT token validation~~
+- ~~JWT authentication filter~~
 - ~~Password encoding using BCrypt~~
 - ~~Stateless session management~~
-- Protected endpoints
-- Role-based authorization
+- ~~Protected endpoints~~
+- ~~Role-based authorization~~
 - ~~Expiration time for tokens~~
 
-Every protected request should include:
+~~Every protected request should include:~~
 
 ```http
 Authorization: Bearer <jwt-token>
@@ -564,8 +564,8 @@ Handle:
 - ~~Validation exceptions~~
 - Invalid credentials
 - ~~Resource not found~~
-- Unauthorized access
-- Forbidden access
+- ~~Unauthorized access~~
+- ~~Forbidden access~~
 - ~~Invalid expense status changes~~
 - ~~Duplicate email~~
 - ~~Unexpected exceptions~~
@@ -662,7 +662,7 @@ Write unit tests using JUnit and Mockito for:
 - Expense approval
 - Expense rejection
 - Invalid status transition
-- Unauthorized access
+- ~~Unauthorized access~~
 - Monthly expense calculation
 
 Test at least:
@@ -686,8 +686,8 @@ Use Mockito stubbing for repository and service dependencies.
 | Expense cancelled | `200 OK` |
 | Expense deleted successfully | `204 NO CONTENT` |
 | ~~Invalid request~~ | ~~`400 BAD REQUEST`~~ |
-| Missing or invalid token | `401 UNAUTHORIZED` |
-| Insufficient role permissions | `403 FORBIDDEN` |
+| ~~Missing or invalid token~~ | ~~`401 UNAUTHORIZED`~~ |
+| ~~Insufficient role permissions~~ | ~~`403 FORBIDDEN`~~ |
 | Resource not found | `404 NOT FOUND` |
 | ~~Duplicate email~~ | ~~`409 CONFLICT`~~ |
 | Unexpected error | `500 INTERNAL SERVER ERROR` |

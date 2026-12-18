@@ -108,12 +108,12 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: successful login, invalid login~~
 - ~~Manual check: login with the registered user → token; wrong password and unknown email → same 401 message; paste the token into jwt.io to see its claims (no password inside)~~
 
-### [ ] Step 2.4: Protecting endpoints
-- `JwtAuthenticationFilter`: read `Bearer` header, validate, put user in the security context. Never log the token
-- `SecurityConfig` URL rules per role (the permission matrix in guide §5.5), `/error` permitted
-- `RestAuthenticationEntryPoint` (401 JSON) and `RestAccessDeniedHandler` (403 JSON)
-- Tests: no token → 401, wrong role → 403
-- Manual check: protected endpoint without a token → 401 JSON; with a garbage or expired token → 401; employee token on a manager-only URL → 403 JSON
+### [x] ~~Step 2.4: Protecting endpoints~~
+- ~~`JwtAuthenticationFilter`: read `Bearer` header, validate, put user in the security context. Never log the token~~
+- ~~`SecurityConfig` URL rules per role (the permission matrix in guide §5.5), `/error` permitted~~
+- ~~`RestAuthenticationEntryPoint` (401 JSON) and `RestAccessDeniedHandler` (403 JSON)~~
+- ~~Tests: no token → 401, wrong role → 403~~
+- ~~Manual check: protected endpoint without a token → 401 JSON; with a garbage or expired token → 401; employee token on a manager-only URL → 403 JSON~~
 
 ### [ ] Step 2.5: Dev seed data
 - `DataSeeder` (`@Profile("dev")`, only on an empty DB): admin, manager, employee accounts (guide §15.3)
