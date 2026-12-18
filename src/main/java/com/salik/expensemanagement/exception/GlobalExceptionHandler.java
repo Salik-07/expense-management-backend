@@ -8,6 +8,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -98,6 +99,20 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
         log.warn("Login failed: {}", ex.getClass().getSimpleName());
         return build(HttpStatus.UNAUTHORIZED, "Invalid email or password", request);
+    }
+
+    // ---------- 403 FORBIDDEN ----------
+
+    /**
+     * A service refused the action, e.g. an employee opening someone else's expense (D4)
+     * or a manager approving their own (D8). From Phase 3 services throw AccessDeniedException.
+     * Without this handler the catch-all below would turn it into a 500.
+     * (A role refused by a URL rule never reaches here: RestAccessDeniedHandler answers that one.)
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        log.warn("Access denied on {}", request.getRequestURI());
+        return build(HttpStatus.FORBIDDEN, "You do not have permission to perform this action", request);
     }
 
     // ---------- 404 NOT FOUND ----------

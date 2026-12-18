@@ -29,7 +29,9 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtService jwtService,
-                                           UserDetailsService userDetailsService) throws Exception {
+                                           UserDetailsService userDetailsService,
+                                           RestAuthenticationEntryPoint authenticationEntryPoint,
+                                           RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
                 // CSRF protects cookie-based logins. We use tokens in a header, not cookies, so it's not needed.
                 .csrf(csrf -> csrf.disable())
@@ -74,6 +76,12 @@ public class SecurityConfig {
                         // and the receipt download: every role may call them, and the service limits
                         // employees to their own expenses.
                         .anyRequest().authenticated())
+                // When a URL rule refuses a request, answer with our JSON instead of Spring's empty 403:
+                //   not logged in (no token, bad or expired token) → 401 from the entry point
+                //   logged in, but the role isn't allowed          → 403 from the access denied handler
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
                 // Check the "Authorization: Bearer <token>" header before Spring's own login filter,
                 // so the user is known by the time the URL rules are checked.
                 //

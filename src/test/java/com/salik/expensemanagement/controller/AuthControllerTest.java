@@ -7,6 +7,8 @@ import com.salik.expensemanagement.dto.response.UserResponse;
 import com.salik.expensemanagement.exception.DuplicateEmailException;
 import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.security.JwtService;
+import com.salik.expensemanagement.security.RestAccessDeniedHandler;
+import com.salik.expensemanagement.security.RestAuthenticationEntryPoint;
 import com.salik.expensemanagement.security.SecurityConfig;
 import com.salik.expensemanagement.service.AuthService;
 import com.salik.expensemanagement.service.UserService;
@@ -40,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * AuthService are replaced by Mockito mocks (@MockitoBean) whose answers each test scripts.
  */
 @WebMvcTest(AuthController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class})
 class AuthControllerTest {
 
     @Autowired // field injection is fine in tests; the no-field-injection rule is for application code
