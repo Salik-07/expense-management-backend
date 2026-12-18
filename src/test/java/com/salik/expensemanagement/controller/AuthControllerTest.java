@@ -6,6 +6,7 @@ import com.salik.expensemanagement.dto.response.LoginResponse;
 import com.salik.expensemanagement.dto.response.UserResponse;
 import com.salik.expensemanagement.exception.DuplicateEmailException;
 import com.salik.expensemanagement.model.Role;
+import com.salik.expensemanagement.security.JwtService;
 import com.salik.expensemanagement.security.SecurityConfig;
 import com.salik.expensemanagement.service.AuthService;
 import com.salik.expensemanagement.service.UserService;
@@ -17,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -50,10 +52,16 @@ class AuthControllerTest {
     @MockitoBean
     private AuthService authService;
 
-    // SecurityConfig defines a real AuthenticationManager that needs CustomUserDetailsService (and so MongoDB).
-    // @WebMvcTest doesn't load services, so the manager is replaced by a mock here.
+    // SecurityConfig needs these for its AuthenticationManager and JWT filter.
+    // @WebMvcTest doesn't load services (or MongoDB), so they are replaced by mocks here.
     @MockitoBean
     private AuthenticationManager authenticationManager;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     private static final String VALID_BODY =
             "{\"name\":\"Ali Khan\",\"email\":\"ali@example.com\",\"password\":\"password123\"}";

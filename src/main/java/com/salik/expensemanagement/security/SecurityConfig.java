@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
  * Security settings.
@@ -24,7 +25,8 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtService jwtService,
+                                           UserDetailsService userDetailsService) throws Exception {
         http
                 // CSRF protects cookie-based logins. We use tokens in a header, not cookies, so it's not needed.
                 .csrf(csrf -> csrf.disable())
@@ -38,7 +40,70 @@ public class SecurityConfig {
                         // /error must stay open, or errors on public URLs turn into confusing 401/403s.
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         // Everything else is locked until Step 2.4 adds real authentication.
-                        .anyRequest().authenticated());
+                        .anyRequest().authenticated())
+                // Check the "Authorization: Bearer <token>" header before Spring's own login filter,
+                // so the user is known by the time the URL rules are checked.
+                //
+                // 1. addFilterBefore(...): putting our check in the right place
+                //
+                // Every request walks past a line of checkpoints (filters) before it reaches a controller,
+                // in a fixed order. Spring Security builds this line at start-up from this method.
+                // The real line in our app:
+                //
+                //    1  DisableEncodeUrlFilter
+                //    2  WebAsyncManagerIntegrationFilter
+                //    3  SecurityContextHolderFilter
+                //    4  HeaderWriterFilter
+                //    5  LogoutFilter
+                //    6  JwtAuthenticationFilter        <- ours
+                //    7  RequestCacheAwareFilter
+                //    8  SecurityContextHolderAwareRequestFilter
+                //    9  AnonymousAuthenticationFilter
+                //   10  SessionManagementFilter
+                //   11  ExceptionTranslationFilter
+                //   12  AuthorizationFilter            <- the URL rules
+                //
+                // Our JWT filter (number 6)
+                //   - The code is ours: security/JwtAuthenticationFilter.java.
+                //   - addFilterBefore(...) below put it into the list.
+                //
+                // The URL rules (number 12, AuthorizationFilter)
+                //   - This class comes from the Spring Security library.
+                //   - The rules inside it are ours: Spring builds it from the .authorizeHttpRequests(...)
+                //     block above (/api/auth/** open, everything else needs a login). It runs last, so by
+                //     then our filter has already said who the user is.
+                //
+                // The URL rules have to know who is asking, for example "only logged-in users may open
+                // /api/expenses". Our filter is what finds that out, from the token. So our filter must
+                // stand earlier in the line than the rules. If it ran after them, every request would
+                // look anonymous and be refused.
+                //
+                // Spring's login filter (UsernamePasswordAuthenticationFilter)
+                //   - It isn't in the list.
+                //   - It handles Spring's built-in login form, which we turned off with
+                //     .formLogin(form -> form.disable()). Our login goes through AuthController instead.
+                //
+                // 2. Why it isn't a @Component
+                //
+                // There are really two lines of checkpoints:
+                //   - the general web line, for every request;
+                //   - the security line, which sits inside it.
+                //
+                // Spring Boot has an automatic habit: any filter that is a bean (a @Component) gets added
+                // to the general line by itself.
+                //
+                // So if our filter were a @Component:
+                //   - addFilterBefore would put it in the security line, and
+                //   - Spring Boot would also add it to the general line.
+                //
+                // It would stand in two places, and every request would pass it twice. It would still work,
+                // because OncePerRequestFilter skips the second pass, but it's confusing and wasteful.
+                //
+                // Instead, SecurityConfig creates it itself with new JwtAuthenticationFilter(...). Then it's
+                // not a bean, Spring Boot doesn't auto-add it anywhere, and it stands only in the security
+                // line, where we put it.
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService),
+                        UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
