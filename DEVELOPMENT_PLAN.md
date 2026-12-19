@@ -120,15 +120,15 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Sample expenses are added to the seeder in step 3.1~~
 - ~~Manual check: start with an empty `expense_dev` → three users created and log in as each; restart → no duplicates created~~
 
-### [ ] Step 2.6: Refresh tokens and logout
-- Access token gets a unique id (`jti`) claim
-- `RefreshToken` document (hashed token, userId, expiresAt, revoked) + repository; login now also returns `refreshToken`
-- `POST /api/auth/refresh`: valid refresh token → new access + refresh token, old one revoked (rotation); invalid/expired/revoked → 401
-- `POST /api/auth/logout` (authenticated): revoke the refresh token, add the access token's `jti` to `revoked_tokens` (TTL index removes it after expiry) → 204
-- `JwtAuthenticationFilter` rejects revoked access tokens
-- Refresh token lifetime per profile (e.g. 7 days dev, short in test)
-- Tests: refresh success, reuse of a revoked refresh token → 401, logout then call API → 401
-- Manual check: refresh → new token pair; reuse the old refresh token → 401; logout, then call an API with the old access token → 401
+### [x] ~~Step 2.6: Refresh tokens and logout~~
+- ~~Access token gets a unique id (`jti`) claim~~
+- ~~`RefreshToken` document (hashed token, userId, expiresAt, revoked) + repository; login now also returns `refreshToken`~~
+- ~~`POST /api/auth/refresh`: valid refresh token → new access + refresh token, old one revoked (rotation); invalid/expired/revoked → 401~~
+- ~~`POST /api/auth/logout` (authenticated): revoke the refresh token, add the access token's `jti` to `revoked_tokens` (TTL index removes it after expiry) → 204~~
+- ~~`JwtAuthenticationFilter` rejects revoked access tokens~~
+- ~~Refresh token lifetime per profile (e.g. 7 days dev, short in test)~~
+- ~~Tests: refresh success, reuse of a revoked refresh token → 401, logout then call API → 401~~
+- ~~Manual check: refresh → new token pair; reuse the old refresh token → 401; logout, then call an API with the old access token → 401~~
 
 ### [ ] Step 2.7: Swagger UI
 - Add springdoc-openapi (version compatible with Boot 4)
