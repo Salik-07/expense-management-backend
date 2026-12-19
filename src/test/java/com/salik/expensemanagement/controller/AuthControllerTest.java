@@ -133,13 +133,14 @@ class AuthControllerTest {
 
     @Test
     void login_validCredentials_returns200WithBearerToken() throws Exception {
-        when(authService.login(any(LoginRequest.class))).thenReturn(LoginResponse.bearer("header.payload.signature", 3600));
+        when(authService.login(any(LoginRequest.class))).thenReturn(LoginResponse.bearer("header.payload.signature", 3600, "raw-refresh-token"));
 
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(LOGIN_BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("header.payload.signature"))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresIn").value(3600));
+                .andExpect(jsonPath("$.expiresIn").value(3600))
+                .andExpect(jsonPath("$.refreshToken").value("raw-refresh-token"));
     }
 
     @Test

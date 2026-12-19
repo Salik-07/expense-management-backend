@@ -38,11 +38,14 @@ class AuthServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(authenticationManager, jwtService);
+        authService = new AuthService(authenticationManager, jwtService, refreshTokenService);
     }
 
     @Test
@@ -53,12 +56,14 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any())).thenReturn(success);
         when(jwtService.generateToken("u1", "ali@example.com", Role.EMPLOYEE)).thenReturn("signed.jwt.token");
         when(jwtService.getExpirationSeconds()).thenReturn(3600L);
+        when(refreshTokenService.create("u1")).thenReturn("raw-refresh-token");
 
         LoginResponse response = authService.login(new LoginRequest("ali@example.com", "password123"));
 
         assertThat(response.token()).isEqualTo("signed.jwt.token");
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.expiresIn()).isEqualTo(3600);
+        assertThat(response.refreshToken()).isEqualTo("raw-refresh-token");
 
         // The typed email and password were handed to Spring Security to check
         ArgumentCaptor<Authentication> attempt = ArgumentCaptor.forClass(Authentication.class);
@@ -74,6 +79,6 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login(new LoginRequest("ali@example.com", "wrong-pass")))
                 .isInstanceOf(BadCredentialsException.class);
 
-        verifyNoInteractions(jwtService); // no token for a failed login
+        verifyNoInteractions(jwtService, refreshTokenService); // no tokens for a failed login
     }
 }
