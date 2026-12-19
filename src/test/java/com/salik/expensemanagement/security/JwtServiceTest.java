@@ -35,9 +35,19 @@ class JwtServiceTest {
         String token = jwtService.generateToken("u1", "ali@example.com", Role.MANAGER);
         String payload = new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]), StandardCharsets.UTF_8);
 
-        assertThat(payload).contains("\"sub\":\"ali@example.com\"", "\"userId\":\"u1\"", "\"role\":\"MANAGER\"",
-                "\"iat\":", "\"exp\":");
+        assertThat(payload).contains("\"jti\":", "\"sub\":\"ali@example.com\"", "\"userId\":\"u1\"",
+                "\"role\":\"MANAGER\"", "\"iat\":", "\"exp\":");
         assertThat(payload).doesNotContainIgnoringCase("password");
+    }
+
+    @Test
+    void generateToken_eachTokenGetsItsOwnId() {
+        // Same user, same second: the tokens must still differ, so logout can block exactly one of them
+        String first = jwtService.generateToken("u1", "ali@example.com", Role.EMPLOYEE);
+        String second = jwtService.generateToken("u1", "ali@example.com", Role.EMPLOYEE);
+
+        assertThat(jti(first)).isNotBlank();
+        assertThat(jti(first)).isNotEqualTo(jti(second));
     }
 
     @Test
@@ -69,6 +79,12 @@ class JwtServiceTest {
     @Test
     void constructor_secretShorterThan32Bytes_isRefused() {
         assertThatThrownBy(() -> new JwtService(base64("too-short"), 3600)).isInstanceOf(WeakKeyException.class);
+    }
+
+    /** Reads the "jti" claim straight from the token's payload. */
+    private static String jti(String token) {
+        String payload = new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]), StandardCharsets.UTF_8);
+        return payload.replaceAll(".*\"jti\":\"([^\"]+)\".*", "$1");
     }
 
     private static String base64(String text) {

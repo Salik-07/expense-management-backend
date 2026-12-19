@@ -12,13 +12,14 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
 /**
  * Creates and reads JWTs (JSON Web Tokens).
  *
  * A JWT is three Base64 parts joined by dots: header.payload.signature
  *   - header:    which algorithm signed it (HS256)
- *   - payload:   the "claims": sub (email), userId, role, iat (issued at), exp (expires at)
+ *   - payload:   the "claims": jti (token id), sub (email), userId, role, iat (issued at), exp (expires at)
  *   - signature: made with our secret key, proves nobody changed the header or payload
  *
  * The payload is only encoded, not encrypted: anyone can read it (try jwt.io).
@@ -48,6 +49,9 @@ public class JwtService {
     public String generateToken(String userId, String email, Role role) {
         Instant now = Instant.now();
         return Jwts.builder()
+                // A random id, different for every token. Logout uses it to block just this one token
+                // until it expires, without affecting the user's other logins (D16).
+                .id(UUID.randomUUID().toString())
                 .subject(email)
                 .claim(CLAIM_USER_ID, userId)
                 .claim(CLAIM_ROLE, role.name())
