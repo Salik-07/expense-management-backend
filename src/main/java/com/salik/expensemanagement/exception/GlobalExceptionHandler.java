@@ -101,6 +101,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, "Invalid email or password", request);
     }
 
+    /** Refresh token unknown, expired, already used, or its user is gone or deactivated. */
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidRefreshToken(InvalidRefreshTokenException ex,
+                                                                   HttpServletRequest request) {
+        log.warn("Refresh rejected");
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
     // ---------- 403 FORBIDDEN ----------
 
     /**

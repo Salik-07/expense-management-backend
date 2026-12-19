@@ -1,7 +1,11 @@
 package com.salik.expensemanagement.service;
 
 import com.salik.expensemanagement.dto.request.LoginRequest;
+import com.salik.expensemanagement.dto.request.RefreshRequest;
 import com.salik.expensemanagement.dto.response.LoginResponse;
+import com.salik.expensemanagement.exception.InvalidRefreshTokenException;
+import com.salik.expensemanagement.model.User;
+import com.salik.expensemanagement.repository.UserRepository;
 import com.salik.expensemanagement.security.CustomUserDetails;
 import com.salik.expensemanagement.security.JwtService;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +26,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final UserRepository userRepository;
 
     /**
      * 1. The AuthenticationManager checks the email, the password and the active flag.
@@ -39,6 +44,30 @@ public class AuthService {
         String refreshToken = refreshTokenService.create(user.getId());
 
         log.info("User logged in. userId={}, role={}", user.getId(), user.getRole()); // never the token
+        return LoginResponse.bearer(token, jwtService.getExpirationSeconds(), refreshToken);
+    }
+
+    /**
+     * Swaps a refresh token for a new access token + refresh token (rotation, D16).
+     *
+     * 1. RefreshTokenService uses up the old refresh token, so it can't be used again.
+     * 2. The user is loaded fresh from MongoDB: a deleted or deactivated user gets no new tokens,
+     *    and a changed role goes into the new access token.
+     * 3. A new pair is issued, exactly like at login.
+     *
+     * Any problem → InvalidRefreshTokenException → 401; the client should send the user to log in.
+     */
+    public LoginResponse refresh(RefreshRequest request) {
+        String userId = refreshTokenService.consume(request.refreshToken());
+
+        User user = userRepository.findById(userId)
+                .filter(User::isActive)
+                .orElseThrow(InvalidRefreshTokenException::new);
+
+        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole());
+        String refreshToken = refreshTokenService.create(user.getId());
+
+        log.info("Token refreshed. userId={}", user.getId());
         return LoginResponse.bearer(token, jwtService.getExpirationSeconds(), refreshToken);
     }
 }

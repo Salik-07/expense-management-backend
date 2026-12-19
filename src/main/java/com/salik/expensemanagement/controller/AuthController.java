@@ -1,6 +1,7 @@
 package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.request.LoginRequest;
+import com.salik.expensemanagement.dto.request.RefreshRequest;
 import com.salik.expensemanagement.dto.request.RegisterRequest;
 import com.salik.expensemanagement.dto.response.LoginResponse;
 import com.salik.expensemanagement.dto.response.UserResponse;
@@ -46,5 +47,15 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    /**
+     * POST /api/auth/refresh → 200 OK with a new {token, tokenType, expiresIn, refreshToken}.
+     * The refresh token sent in works only once. Missing token → 400; unknown, expired or
+     * already-used token → 401.
+     */
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(@Valid @RequestBody RefreshRequest request) {
+        return ResponseEntity.ok(authService.refresh(request));
     }
 }

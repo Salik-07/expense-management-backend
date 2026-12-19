@@ -1,5 +1,6 @@
 package com.salik.expensemanagement.service;
 
+import com.salik.expensemanagement.exception.InvalidRefreshTokenException;
 import com.salik.expensemanagement.model.RefreshToken;
 import com.salik.expensemanagement.repository.RefreshTokenRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +16,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 
 /**
- * Creates refresh tokens (and, in the next tasks, checks and revokes them).
+ * Creates refresh tokens, and checks and uses them up (logout revokes them in the next task).
  *
  * Access token (JWT): short-lived (1 hour in dev), sent on every request.
  * Refresh token:      long-lived (7 days in dev), only sent to /api/auth/refresh to get a new access
@@ -51,6 +52,74 @@ public class RefreshTokenService {
                 null, hash(rawToken), userId, now.plusSeconds(expirationSeconds), false, now));
         log.debug("Refresh token issued. userId={}", userId); // never the token
         return rawToken;
+    }
+
+    /**
+     * Uses up a refresh token: checks it and stamps it as used, so it works only once (rotation).
+     * Returns the id of the user it belongs to; the caller then issues a new token pair.
+     *
+     * Throws InvalidRefreshTokenException (→ 401) if the token is unknown, expired or already used.
+     *
+     * Think of the refresh token as a one-time coupon. consume() is the cashier who checks it
+     * before giving you a new pair of tokens.
+     *
+     * 1. Find the coupon. We only stored the hash, so we hash what you sent and look for it.
+     *    If it's not there, it's fake: 401.
+     * 2. Already used? If it's marked revoked, someone is using it a second time. That could be
+     *    a thief with a copied token, so we log a warning and refuse it: 401.
+     * 3. Expired? If its date has passed, refuse it: 401. MongoDB deletes expired tokens by
+     *    itself, but only about once a minute, so this check covers that short gap.
+     * 4. Stamp it as used, safely (see the comment above step 4 in the code).
+     * 5. All good? Return the user's id, so AuthService can issue a new access token and a new
+     *    refresh token.
+     */
+    public String consume(String rawToken) {
+        String tokenHash = hash(rawToken);
+        RefreshToken token = refreshTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(InvalidRefreshTokenException::new);
+
+        if (token.isRevoked()) {
+            // Someone sent a token that was already used or logged out: possibly a stolen copy
+            log.warn("Revoked refresh token was reused. userId={}", token.getUserId());
+            throw new InvalidRefreshTokenException();
+        }
+        if (token.getExpiresAt().isBefore(Instant.now())) {
+            // Expired, but MongoDB's TTL clean-up (about once a minute) hasn't deleted it yet
+            throw new InvalidRefreshTokenException();
+        }
+        /*
+         * Step 4: stamp it as used. This is for two requests carrying the same token that
+         * arrive at exactly the same moment.
+         *
+         * Without step 4:
+         *
+         *   Time | Request A                          | Request B
+         *   -----+------------------------------------+------------------------------------
+         *   1    | Finds the token, revoked = false   | Finds the token, revoked = false
+         *   2    | Step 2: "not used", OK             | Step 2: "not used", OK
+         *   3    | Gets new tokens                    | Also gets new tokens
+         *
+         * Both read the token before either one marked it used, so both pass step 2. One coupon
+         * was used twice. That's a bug: a thief and the real user could both get in.
+         *
+         * With step 4, both requests send MongoDB this one command:
+         *   "Set revoked = true, but only where revoked is still false."
+         * MongoDB runs the two commands one after the other, never both at once:
+         * - A's command runs first. It finds revoked = false, changes it to true, and replies
+         *   "1 changed". A wins.
+         * - B's command runs next. It finds revoked = true already, so nothing matches. MongoDB
+         *   replies "0 changed". B gets 401.
+         *
+         * Real-world example: two people grab the same last concert ticket at once. Both saw
+         * "available" on screen. But the box office stamps tickets one at a time, so the first
+         * stamp wins and the second person is told "already sold".
+         */
+        if (refreshTokenRepository.revokeIfActive(tokenHash) == 0) {
+            // Another request used this same token a moment ago and won
+            log.warn("Refresh token used twice at the same time. userId={}", token.getUserId());
+            throw new InvalidRefreshTokenException();
+        }
+        return token.getUserId();
     }
 
     /**

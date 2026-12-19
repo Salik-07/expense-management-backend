@@ -4,6 +4,7 @@ import com.salik.expensemanagement.dto.request.LoginRequest;
 import com.salik.expensemanagement.dto.response.LoginResponse;
 import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.model.User;
+import com.salik.expensemanagement.repository.UserRepository;
 import com.salik.expensemanagement.security.CustomUserDetails;
 import com.salik.expensemanagement.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,11 +42,14 @@ class AuthServiceTest {
     @Mock
     private RefreshTokenService refreshTokenService;
 
+    @Mock
+    private UserRepository userRepository;
+
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(authenticationManager, jwtService, refreshTokenService);
+        authService = new AuthService(authenticationManager, jwtService, refreshTokenService, userRepository);
     }
 
     @Test
