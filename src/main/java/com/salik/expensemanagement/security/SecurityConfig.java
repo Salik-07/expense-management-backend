@@ -1,5 +1,6 @@
 package com.salik.expensemanagement.security;
 
+import com.salik.expensemanagement.service.RevokedTokenService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -30,6 +31,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtService jwtService,
                                            UserDetailsService userDetailsService,
+                                           RevokedTokenService revokedTokenService,
                                            RestAuthenticationEntryPoint authenticationEntryPoint,
                                            RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
@@ -147,7 +149,7 @@ public class SecurityConfig {
                 // Instead, SecurityConfig creates it itself with new JwtAuthenticationFilter(...). Then it's
                 // not a bean, Spring Boot doesn't auto-add it anywhere, and it stands only in the security
                 // line, where we put it.
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService, revokedTokenService),
                         UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

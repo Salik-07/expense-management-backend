@@ -2,6 +2,7 @@ package com.salik.expensemanagement.security;
 
 import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.model.User;
+import com.salik.expensemanagement.service.RevokedTokenService;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.MalformedJwtException;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +56,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private UserDetailsService userDetailsService;
+
+    @MockitoBean // answers false ("not logged out") unless a test says otherwise
+    private RevokedTokenService revokedTokenService;
 
     @BeforeEach
     void scriptTokens() {

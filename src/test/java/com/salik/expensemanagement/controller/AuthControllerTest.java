@@ -11,6 +11,7 @@ import com.salik.expensemanagement.security.RestAccessDeniedHandler;
 import com.salik.expensemanagement.security.RestAuthenticationEntryPoint;
 import com.salik.expensemanagement.security.SecurityConfig;
 import com.salik.expensemanagement.service.AuthService;
+import com.salik.expensemanagement.service.RevokedTokenService;
 import com.salik.expensemanagement.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +65,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private UserDetailsService userDetailsService;
+
+    @MockitoBean
+    private RevokedTokenService revokedTokenService;
 
     private static final String VALID_BODY =
             "{\"name\":\"Ali Khan\",\"email\":\"ali@example.com\",\"password\":\"password123\"}";

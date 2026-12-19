@@ -27,4 +27,12 @@ public class RevokedTokenService {
         revokedTokenRepository.save(new RevokedToken(jti, userId, jwtService.extractExpiration(accessToken)));
         log.debug("Access token revoked. userId={}", userId); // never the token
     }
+
+    /**
+     * True if the user logged out with the token that has this id. Called by JwtAuthenticationFilter
+     * on every request with a token: a quick lookup by document id.
+     */
+    public boolean isRevoked(String jti) {
+        return revokedTokenRepository.existsById(jti);
+    }
 }
