@@ -1,11 +1,15 @@
 package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.request.LoginRequest;
+import com.salik.expensemanagement.dto.request.RefreshRequest;
 import com.salik.expensemanagement.dto.request.RegisterRequest;
 import com.salik.expensemanagement.dto.response.LoginResponse;
 import com.salik.expensemanagement.dto.response.UserResponse;
 import com.salik.expensemanagement.exception.DuplicateEmailException;
+import com.salik.expensemanagement.exception.InvalidRefreshTokenException;
 import com.salik.expensemanagement.model.Role;
+import com.salik.expensemanagement.model.User;
+import com.salik.expensemanagement.security.CustomUserDetails;
 import com.salik.expensemanagement.security.JwtService;
 import com.salik.expensemanagement.security.RestAccessDeniedHandler;
 import com.salik.expensemanagement.security.RestAuthenticationEntryPoint;
@@ -28,6 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.Instant;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -176,5 +181,67 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.password").value("Password is required"));
 
         verify(authService, never()).login(any());
+    }
+
+    // ---------- refresh ----------
+
+    private static final String REFRESH_BODY = "{\"refreshToken\":\"old-refresh\"}";
+
+    @Test
+    void refresh_validToken_returns200WithNewPair() throws Exception {
+        when(authService.refresh(any(RefreshRequest.class)))
+                .thenReturn(LoginResponse.bearer("new.jwt.token", 3600, "new-refresh"));
+
+        // Public: no Authorization header needed (the access token may already have expired)
+        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(REFRESH_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("new.jwt.token"))
+                .andExpect(jsonPath("$.refreshToken").value("new-refresh"));
+    }
+
+    @Test
+    void refresh_revokedToken_returns401() throws Exception {
+        // e.g. the refresh token was already used once (rotation) or the user logged out
+        when(authService.refresh(any(RefreshRequest.class))).thenThrow(new InvalidRefreshTokenException());
+
+        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(REFRESH_BODY))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Invalid or expired refresh token"));
+    }
+
+    @Test
+    void refresh_missingToken_returns400AndSkipsService() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.refreshToken").value("Refresh token is required"));
+
+        verify(authService, never()).refresh(any());
+    }
+
+    // ---------- logout ----------
+
+    @Test
+    void logout_withValidToken_returns204AndRevokesBothTokens() throws Exception {
+        // Script the JWT filter's mocks so "access.jwt.token" belongs to Ali
+        when(jwtService.extractEmail("access.jwt.token")).thenReturn("ali@example.com");
+        when(userDetailsService.loadUserByUsername("ali@example.com")).thenReturn(new CustomUserDetails(
+                new User("u1", "Ali Khan", "ali@example.com", "$2a$10$hash", Role.EMPLOYEE, true, Instant.now())));
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .header("Authorization", "Bearer access.jwt.token")
+                        .contentType(MediaType.APPLICATION_JSON).content(REFRESH_BODY))
+                .andExpect(status().isNoContent());
+
+        verify(authService).logout("u1", "access.jwt.token", "old-refresh");
+    }
+
+    @Test
+    void logout_noToken_returns401AndSkipsService() throws Exception {
+        // Unlike register/login/refresh, logout is not public
+        mockMvc.perform(post("/api/auth/logout").contentType(MediaType.APPLICATION_JSON).content(REFRESH_BODY))
+                .andExpect(status().isUnauthorized());
+
+        verify(authService, never()).logout(anyString(), anyString(), anyString());
     }
 }

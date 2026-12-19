@@ -104,6 +104,17 @@ class SecurityConfigTest {
     }
 
     @Test
+    void protectedUrl_tokenUsedToLogOut_returns401() throws Exception {
+        // The token is still correctly signed and not expired, but its id is in revoked_tokens (D16)
+        when(jwtService.extractTokenId(EMPLOYEE)).thenReturn("jti-logged-out");
+        when(revokedTokenService.isRevoked("jti-logged-out")).thenReturn(true);
+
+        mockMvc.perform(get("/api/expenses/my").header("Authorization", "Bearer " + EMPLOYEE))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
     void protectedUrl_notBearerScheme_returns401() throws Exception {
         mockMvc.perform(get("/api/expenses/my").header("Authorization", "Basic " + EMPLOYEE))
                 .andExpect(status().isUnauthorized());

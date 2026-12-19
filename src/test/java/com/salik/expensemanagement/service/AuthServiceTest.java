@@ -1,7 +1,9 @@
 package com.salik.expensemanagement.service;
 
 import com.salik.expensemanagement.dto.request.LoginRequest;
+import com.salik.expensemanagement.dto.request.RefreshRequest;
 import com.salik.expensemanagement.dto.response.LoginResponse;
+import com.salik.expensemanagement.exception.InvalidRefreshTokenException;
 import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.model.User;
 import com.salik.expensemanagement.repository.UserRepository;
@@ -19,6 +21,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 
 import java.time.Instant;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,7 +31,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for AuthService.login: the AuthenticationManager and JwtService are mocks.
+ * Unit tests for AuthService (login, refresh, logout): everything it calls is a mock.
  */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -88,5 +91,52 @@ class AuthServiceTest {
                 .isInstanceOf(BadCredentialsException.class);
 
         verifyNoInteractions(jwtService, refreshTokenService); // no tokens for a failed login
+    }
+
+    @Test
+    void refresh_validToken_returnsNewPairWithTheUsersCurrentRole() {
+        when(refreshTokenService.consume("old-refresh")).thenReturn("u1");
+        // Loaded fresh from the database: Ali has been promoted to MANAGER since he logged in
+        when(userRepository.findById("u1")).thenReturn(Optional.of(new User(
+                "u1", "Ali Khan", "ali@example.com", "$2a$10$hash", Role.MANAGER, true, Instant.now())));
+        when(jwtService.generateToken("u1", "ali@example.com", Role.MANAGER)).thenReturn("new.jwt.token");
+        when(jwtService.getExpirationSeconds()).thenReturn(3600L);
+        when(refreshTokenService.create("u1")).thenReturn("new-refresh");
+
+        LoginResponse response = authService.refresh(new RefreshRequest("old-refresh"));
+
+        assertThat(response.token()).isEqualTo("new.jwt.token");
+        assertThat(response.refreshToken()).isEqualTo("new-refresh");
+        assertThat(response.expiresIn()).isEqualTo(3600);
+    }
+
+    @Test
+    void refresh_revokedOrUnknownToken_throwsAndIssuesNoTokens() {
+        when(refreshTokenService.consume("used-refresh")).thenThrow(new InvalidRefreshTokenException());
+
+        assertThatThrownBy(() -> authService.refresh(new RefreshRequest("used-refresh")))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+
+        verifyNoInteractions(jwtService, userRepository);
+    }
+
+    @Test
+    void refresh_deactivatedUser_throwsAndIssuesNoTokens() {
+        when(refreshTokenService.consume("old-refresh")).thenReturn("u1");
+        when(userRepository.findById("u1")).thenReturn(Optional.of(new User(
+                "u1", "Ali Khan", "ali@example.com", "$2a$10$hash", Role.EMPLOYEE, false, Instant.now())));
+
+        assertThatThrownBy(() -> authService.refresh(new RefreshRequest("old-refresh")))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void logout_blocksTheAccessTokenAndRevokesTheRefreshToken() {
+        authService.logout("u1", "access.jwt.token", "raw-refresh-token");
+
+        verify(revokedTokenService).revoke("access.jwt.token", "u1");
+        verify(refreshTokenService).revoke("raw-refresh-token", "u1");
     }
 }
