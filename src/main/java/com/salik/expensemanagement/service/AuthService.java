@@ -16,7 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 /**
- * Login: checks the email + password and hands out a JWT.
+ * Login, refresh and logout: hands out tokens and takes them back.
  */
 @Slf4j
 @Service
@@ -27,6 +27,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final UserRepository userRepository;
+    private final RevokedTokenService revokedTokenService;
 
     /**
      * 1. The AuthenticationManager checks the email, the password and the active flag.
@@ -69,5 +70,19 @@ public class AuthService {
 
         log.info("Token refreshed. userId={}", user.getId());
         return LoginResponse.bearer(token, jwtService.getExpirationSeconds(), refreshToken);
+    }
+
+    /**
+     * Logout (D16): ends this login, on this device only.
+     *
+     * 1. The access token is put on the blocked list until it expires.
+     * 2. The refresh token is revoked, so it can't be swapped for new tokens.
+     *
+     * The user's other logins (another phone or browser) have their own tokens and keep working.
+     */
+    public void logout(String userId, String accessToken, String refreshToken) {
+        revokedTokenService.revoke(accessToken, userId);
+        refreshTokenService.revoke(refreshToken, userId);
+        log.info("User logged out. userId={}", userId);
     }
 }

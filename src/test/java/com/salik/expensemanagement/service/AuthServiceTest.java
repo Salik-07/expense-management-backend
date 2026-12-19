@@ -45,11 +45,15 @@ class AuthServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private RevokedTokenService revokedTokenService;
+
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(authenticationManager, jwtService, refreshTokenService, userRepository);
+        authService = new AuthService(
+                authenticationManager, jwtService, refreshTokenService, userRepository, revokedTokenService);
     }
 
     @Test

@@ -28,6 +28,9 @@ import java.util.UUID;
 @Service
 public class JwtService {
 
+    /** Start of the header value "Authorization: Bearer <token>". */
+    public static final String BEARER_PREFIX = "Bearer ";
+
     private static final String CLAIM_USER_ID = "userId";
     private static final String CLAIM_ROLE = "role";
 
@@ -67,6 +70,16 @@ public class JwtService {
      */
     public String extractEmail(String token) {
         return parse(token).getSubject();
+    }
+
+    /** Returns the token's unique id (jti); logout blocks the token by this id. Throws JwtException like extractEmail. */
+    public String extractTokenId(String token) {
+        return parse(token).getId();
+    }
+
+    /** Returns when the token expires (exp). Throws JwtException like extractEmail. */
+    public Instant extractExpiration(String token) {
+        return parse(token).getExpiration().toInstant();
     }
 
     /** Token lifetime in seconds; the login response returns it as "expiresIn". */

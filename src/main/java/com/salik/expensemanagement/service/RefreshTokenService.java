@@ -16,7 +16,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 
 /**
- * Creates refresh tokens, and checks and uses them up (logout revokes them in the next task).
+ * Creates refresh tokens, checks and uses them up (refresh), and revokes them (logout).
  *
  * Access token (JWT): short-lived (1 hour in dev), sent on every request.
  * Refresh token:      long-lived (7 days in dev), only sent to /api/auth/refresh to get a new access
@@ -120,6 +120,25 @@ public class RefreshTokenService {
             throw new InvalidRefreshTokenException();
         }
         return token.getUserId();
+    }
+
+    /**
+     * Logout: stamps the user's refresh token as revoked, so it can't be swapped for new tokens.
+     *
+     * Only the user's own token is revoked. An unknown token, or another user's, is ignored:
+     * logout still succeeds, because there is nothing useful to tell the client.
+     */
+    public void revoke(String rawToken, String userId) {
+        String tokenHash = hash(rawToken);
+        boolean ownToken = refreshTokenRepository.findByTokenHash(tokenHash)
+                .filter(token -> token.getUserId().equals(userId))
+                .isPresent();
+
+        if (ownToken) {
+            refreshTokenRepository.revokeIfActive(tokenHash); // already revoked → nothing changes
+        } else {
+            log.warn("Logout with an unknown refresh token or another user's. userId={}", userId);
+        }
     }
 
     /**

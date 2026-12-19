@@ -46,7 +46,11 @@ public class SecurityConfig {
                         // "*" matches one part of the path (an id); "**" matches everything below.
                         // hasRole("ADMIN") checks for the authority "ROLE_ADMIN" (see CustomUserDetails).
 
-                        // Public: register, login (and from Step 2.6 refresh, logout).
+                        // Logout needs a valid token (it blocks that token). It must come before the
+                        // public /api/auth/** rule below, or that rule would match first.
+                        .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+
+                        // Public: register, login, refresh.
                         // /error must stay open, or errors on public URLs turn into confusing 401/403s.
                         .requestMatchers("/api/auth/**", "/error").permitAll()
 

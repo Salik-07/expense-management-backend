@@ -37,8 +37,6 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final String BEARER_PREFIX = "Bearer ";
-
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
 
@@ -47,12 +45,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header == null || !header.startsWith(BEARER_PREFIX)) {
+        if (header == null || !header.startsWith(JwtService.BEARER_PREFIX)) {
             chain.doFilter(request, response); // no token: carry on as an anonymous request
             return;
         }
 
-        String token = header.substring(BEARER_PREFIX.length()).trim();
+        String token = header.substring(JwtService.BEARER_PREFIX.length()).trim();
         try {
             String email = jwtService.extractEmail(token);
             UserDetails user = userDetailsService.loadUserByUsername(email);

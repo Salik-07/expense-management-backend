@@ -3,7 +3,7 @@ package com.salik.expensemanagement.dto.request;
 import jakarta.validation.constraints.NotBlank;
 
 /**
- * JSON body of POST /api/auth/refresh: { "refreshToken": "q3Jx...Vw" }
+ * JSON body of POST /api/auth/refresh and POST /api/auth/logout: { "refreshToken": "q3Jx...Vw" }
  */
 public record RefreshRequest(
 
