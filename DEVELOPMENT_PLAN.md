@@ -115,10 +115,10 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: no token → 401, wrong role → 403~~
 - ~~Manual check: protected endpoint without a token → 401 JSON; with a garbage or expired token → 401; employee token on a manager-only URL → 403 JSON~~
 
-### [ ] Step 2.5: Dev seed data
-- `DataSeeder` (`@Profile("dev")`, only on an empty DB): admin, manager, employee accounts (guide §15.3)
-- Sample expenses are added to the seeder in step 3.1
-- Manual check: start with an empty `expense_dev` → three users created and log in as each; restart → no duplicates created
+### [x] ~~Step 2.5: Dev seed data~~
+- ~~`DataSeeder` (`@Profile("dev")`, only on an empty DB): admin, manager, employee accounts (guide §15.3)~~
+- ~~Sample expenses are added to the seeder in step 3.1~~
+- ~~Manual check: start with an empty `expense_dev` → three users created and log in as each; restart → no duplicates created~~
 
 ### [ ] Step 2.6: Refresh tokens and logout
 - Access token gets a unique id (`jti`) claim
