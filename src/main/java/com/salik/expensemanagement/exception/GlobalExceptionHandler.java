@@ -16,8 +16,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.MismatchedInputException;
+
+import java.time.Instant;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Turns exceptions thrown by controllers and services into clean JSON error responses,
@@ -72,10 +79,28 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, message, request);
     }
 
-    /** The body is not valid JSON, or a field has the wrong type (e.g. "category": "PIZZA", "amount": "abc"). */
+    /**
+     * Jackson couldn't turn the body into the request object. Two cases:
+     *
+     * 1. A field has a value of the wrong kind. We say which field, and what it should be, in the
+     *    same field → message format as validation errors:
+     *      "category": "PIZZA"         → { "category": "Must be one of: TRAVEL, FOOD, ACCOMMODATION, ..." }
+     *      "amount": "abc"             → { "amount": "Must be a number, e.g. 2500.00" }
+     *      "expenseDate": "10/12/2026" → { "expenseDate": "Must be a UTC date-time, e.g. 2026-12-08T09:30:00Z" }
+     *    Jackson's exception (MismatchedInputException) knows the field's name and its Java type.
+     *
+     * 2. The body isn't valid JSON at all (e.g. a missing quote or brace): there is no field to
+     *    point at, so the general "Malformed JSON" message.
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex,
-                                                             HttpServletRequest request) {
+    public ResponseEntity<?> handleUnreadableBody(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        MismatchedInputException badValue = findMismatchedInput(ex);
+        String field = badValue == null ? "" : fieldName(badValue);
+
+        if (!field.isEmpty()) {
+            log.warn("Invalid value in request body. field={}", field); // the field name only, never the value
+            return ResponseEntity.badRequest().body(Map.of(field, expectedValue(badValue.getTargetType())));
+        }
         log.warn("Unreadable request body on {}", request.getRequestURI());
         return build(HttpStatus.BAD_REQUEST, "Malformed JSON or invalid field value", request);
     }
@@ -189,5 +214,44 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request) {
         return ResponseEntity.status(status).body(ErrorResponse.of(status, message, request.getRequestURI()));
+    }
+
+    // ---------- Helpers for handleUnreadableBody ----------
+
+    /** Spring wraps Jackson's exception; walk down the "caused by" chain to find it. Null if there is none. */
+    private static MismatchedInputException findMismatchedInput(Throwable ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof MismatchedInputException mismatch) {
+                return mismatch;
+            }
+        }
+        return null;
+    }
+
+    /** The field's name from Jackson's path, e.g. "category". Nested fields are joined with dots. */
+    private static String fieldName(MismatchedInputException ex) {
+        return ex.getPath().stream()
+                .map(JacksonException.Reference::getPropertyName)
+                .filter(Objects::nonNull) // list positions have no name
+                .collect(Collectors.joining("."));
+    }
+
+    /** What the field should contain, based on its Java type. Enums list their values. */
+    private static String expectedValue(Class<?> type) {
+        if (type == null) {
+            return "Invalid value";
+        }
+        if (type.isEnum()) {
+            return "Must be one of: " + Arrays.stream(type.getEnumConstants())
+                    .map(String::valueOf)
+                    .collect(Collectors.joining(", "));
+        }
+        if (type == Instant.class) {
+            return "Must be a UTC date-time, e.g. 2026-12-08T09:30:00Z";
+        }
+        if (Number.class.isAssignableFrom(type) || type == int.class || type == long.class) {
+            return "Must be a number, e.g. 2500.00";
+        }
+        return "Invalid value";
     }
 }

@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
@@ -78,6 +79,31 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(post("/test/body").contentType(MediaType.APPLICATION_JSON).content("{ not json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Malformed JSON or invalid field value"));
+    }
+
+    @Test
+    void handleUnreadableBody_unknownEnumValue_namesTheFieldAndListsTheAllowedValues() throws Exception {
+        mockMvc.perform(post("/test/body").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Lunch\", \"amount\": 5, \"status\": \"DONE\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status")
+                        .value("Must be one of: PENDING, APPROVED, REJECTED, CANCELLED"));
+    }
+
+    @Test
+    void handleUnreadableBody_textInsteadOfNumber_namesTheField() throws Exception {
+        mockMvc.perform(post("/test/body").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Lunch\", \"amount\": \"abc\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.amount").value("Must be a number, e.g. 2500.00"));
+    }
+
+    @Test
+    void handleUnreadableBody_badDate_namesTheFieldAndShowsTheFormat() throws Exception {
+        mockMvc.perform(post("/test/body").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Lunch\", \"amount\": 5, \"date\": \"10/12/2026\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.date").value("Must be a UTC date-time, e.g. 2026-12-08T09:30:00Z"));
     }
 
     @Test
@@ -162,7 +188,9 @@ class GlobalExceptionHandlerTest {
 
         record SampleRequest(
                 @NotBlank(message = "Title is required") String title,
-                @NotNull @Positive(message = "Amount must be greater than zero") BigDecimal amount) {
+                @NotNull @Positive(message = "Amount must be greater than zero") BigDecimal amount,
+                ExpenseStatus status,
+                Instant date) {
         }
 
         @PostMapping("/test/body")
