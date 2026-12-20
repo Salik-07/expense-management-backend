@@ -2,12 +2,18 @@ package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
+import com.salik.expensemanagement.dto.response.PageResponse;
 import com.salik.expensemanagement.security.CustomUserDetails;
 import com.salik.expensemanagement.service.ExpenseService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,5 +54,31 @@ public class ExpenseController {
                 .buildAndExpand(created.id())
                 .toUri();
         return ResponseEntity.created(location).body(created);
+    }
+
+    /**
+     * GET /api/expenses/my?page=0&size=20&sort=createdAt,desc → 200 with one page of the
+     * logged-in employee's expenses. EMPLOYEE only (SecurityConfig).
+     *
+     * Spring reads page, size and sort from the URL into the Pageable.
+     *   - No ?sort → newest first (set by @SortDefault).
+     *   - No ?size → 20 per page, never more than 100 (set in application.properties).
+     * Why not @PageableDefault? It would also change the page size to 10.
+     */
+    @GetMapping("/my")
+    public PageResponse<ExpenseResponse> getMyExpenses(
+            @AuthenticationPrincipal CustomUserDetails user,
+            @SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return expenseService.getMyExpenses(user, pageable);
+    }
+
+    /**
+     * GET /api/expenses/{id} → 200 with the expense.
+     * Unknown id → 404; an employee asking for someone else's expense → 403. Any logged-in role
+     * may call this URL; the "own expense" rule is in ExpenseService.
+     */
+    @GetMapping("/{id}")
+    public ExpenseResponse getById(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
+        return expenseService.getById(id, user);
     }
 }

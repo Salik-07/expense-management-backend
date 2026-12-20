@@ -3,6 +3,8 @@ package com.salik.expensemanagement.repository;
 import com.salik.expensemanagement.model.Expense;
 import com.salik.expensemanagement.model.ExpenseCategory;
 import com.salik.expensemanagement.model.ExpenseStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.time.Instant;
@@ -30,6 +32,13 @@ public interface ExpenseRepository extends MongoRepository<Expense, String> {
 
     /** "My expenses", newest first. Uses the owner_created index. */
     List<Expense> findBySubmittedByOrderByCreatedAtDesc(String submittedBy);
+
+    /**
+     * "My expenses", one page at a time. The Pageable says which page, how many per page, and the
+     * sort order (newest first by default, set in ExpenseController); Spring Data adds skip/limit/sort
+     * to the query and also counts the total. Uses the owner_created index.
+     */
+    Page<Expense> findBySubmittedBy(String submittedBy, Pageable pageable);
 
     /** Pending queue, oldest first, so whoever waited longest is reviewed first. Uses the status_created index. */
     List<Expense> findByStatusOrderByCreatedAtAsc(ExpenseStatus status);
