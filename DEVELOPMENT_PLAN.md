@@ -2,7 +2,7 @@
 
 Built from `Expense-Management-Assignment 1.md` (the brief) and `Expense-Management-System-Visual-Guide.pdf` (the guide).
 
-**How we work:** one step at a time. Each step is one small, reviewable change that builds and passes its tests. You review it, ask questions, and then I commit and push. Inside a step, each finished task is also reviewed, committed and pushed before the next task starts. Tests are written in the same step as the feature they cover, not saved for the end. Each step also lists a **Manual check**: what to try by hand (Postman, Swagger or DataGrip) before approving the commit.
+**How we work:** one step at a time. Each step is one small, reviewable change that builds and passes its tests. You review it, ask questions, and then I commit and push. Inside a step, each finished task is also reviewed, committed and pushed before the next task starts. Tests are written in the same step as the feature they cover, not saved for the end. Each step also lists a **Manual check**: what to try by hand (Postman or DataGrip) before approving the commit.
 
 Status: `[ ]` not started · `[~]` in progress · `[x]` done and pushed
 
@@ -54,7 +54,7 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 | D14 | Removing users | Both. Deactivate (`active=false`, can't log in, history kept) and hard delete. Hard delete is blocked with `409` if the user has expenses, and the last admin can't be deleted. |
 | D15 | Pagination | List endpoints take `?page=0&size=20&sort=field,dir` (Spring `Pageable`). Response: `{content, page, size, totalElements, totalPages}`. Default size 20, max 100. |
 | D16 | Logout & refresh tokens | Login also returns a refresh token, stored hashed in a `refresh_tokens` collection. `POST /api/auth/refresh` swaps it for a new access + refresh token (rotation). `POST /api/auth/logout` revokes the refresh token and blocks the current access token until it expires (its id is kept in a `revoked_tokens` collection that MongoDB cleans up automatically). |
-| D17 | Swagger UI | springdoc-openapi at `/swagger-ui.html`, with an "Authorize" button for the Bearer token. Complements the Postman collection. |
+| D17 | Swagger UI (optional) | springdoc-openapi at `/swagger-ui.html`, with an "Authorize" button for the Bearer token. Complements the Postman collection. Optional: done at the end only if time allows (Step 7.1). |
 | D18 | Receipt uploads | One receipt per expense, stored in MongoDB GridFS (no extra storage service). PDF/JPEG/PNG, max 5 MB. The owner uploads while the expense is PENDING; owner, managers and admins can download. |
 | D19 | Out of scope | Testcontainers. Tests use JUnit + Mockito and need no running database. |
 
@@ -129,13 +129,6 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Refresh token lifetime per profile (e.g. 7 days dev, short in test)~~
 - ~~Tests: refresh success, reuse of a revoked refresh token → 401, logout then call API → 401~~
 - ~~Manual check: refresh → new token pair; reuse the old refresh token → 401; logout, then call an API with the old access token → 401~~
-
-### [ ] Step 2.7: Swagger UI
-- Add springdoc-openapi (version compatible with Boot 4)
-- OpenAPI config: title/version + Bearer auth scheme ("Authorize" button)
-- Permit `/swagger-ui/**` and `/v3/api-docs/**` in `SecurityConfig`
-- Endpoint descriptions are added as each controller is built
-- Manual check: open `http://localhost:8080/swagger-ui.html`, log in, click Authorize, call a protected endpoint from the page
 
 ---
 
@@ -251,6 +244,17 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - Design decisions (table above), JWT explanation, role-based authorization explanation
 - `application-example.properties` with placeholder values (sample configuration deliverable)
 
+## Optional: only if time allows
+
+Not required by the brief. Done after Phase 6, or skipped. The brief's "API endpoint documentation" is covered by the README endpoint list (6.3) and the Postman collection (6.2).
+
+### [ ] Step 7.1: Swagger UI
+- Add springdoc-openapi (version compatible with Boot 4)
+- OpenAPI config: title/version + Bearer auth scheme ("Authorize" button)
+- Permit `/swagger-ui/**` and `/v3/api-docs/**` in `SecurityConfig`
+- Short descriptions on the existing endpoints
+- Manual check: open `http://localhost:8080/swagger-ui.html`, log in, click Authorize, call a protected endpoint from the page
+
 ---
 
 ## Brief requirement → step
@@ -276,7 +280,7 @@ Extras we decided to add (not required by the brief):
 | Extra | Step |
 |---|---|
 | Refresh tokens + logout (D16) | 2.6 |
-| Swagger UI (D17) | 2.7 |
+| Swagger UI (D17), optional | 7.1 |
 | Pagination (D15) | 3.1, 3.3, 4.1, 5.1 |
 | Request More Information (D5) | 3.4 |
 | Receipt uploads (D18) | 3.5 |
