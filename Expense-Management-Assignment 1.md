@@ -11,7 +11,7 @@ The system should support:
 - ~~User registration and login~~
 - ~~JWT-based authentication~~
 - ~~Role-based authorization~~
-- Expense submission
+- ~~Expense submission~~
 - Expense approval and rejection
 - Expense searching and filtering
 - Monthly expense summaries
@@ -27,10 +27,10 @@ The system should support:
 
 Employees can:
 
-- Register and log in
-- Create expenses
-- View their own expenses
-- View expense details
+- ~~Register and log in~~
+- ~~Create expenses~~
+- ~~View their own expenses~~
+- ~~View expense details~~
 - Update pending expenses
 - Cancel pending expenses
 
@@ -38,7 +38,7 @@ Employees can:
 
 Managers can:
 
-- Log in
+- ~~Log in~~
 - View expenses submitted by employees
 - Approve expenses
 - Reject expenses
@@ -289,17 +289,17 @@ CANCELLED
 
 ---
 
-## 5. Create an Expense
+## ~~5. Create an Expense~~
 
-### Endpoint
+### ~~Endpoint~~
 
 ```text
 POST /api/expenses
 ```
 
-Only authenticated employees can create expenses.
+~~Only authenticated employees can create expenses.~~
 
-### Request
+### ~~Request~~
 
 ```json
 {
@@ -311,35 +311,35 @@ Only authenticated employees can create expenses.
 }
 ```
 
-The expense should automatically contain:
+~~The expense should automatically contain:~~
 
-- The logged-in employee
-- `PENDING` status
-- `createdAt` using `Instant.now()`
+- ~~The logged-in employee~~
+- ~~`PENDING` status~~
+- ~~`createdAt` using `Instant.now()`~~
 
 ---
 
 ## 6. Required Expense APIs
 
-### Get My Expenses
+### ~~Get My Expenses~~
 
 ```text
 GET /api/expenses/my
 ```
 
-Return expenses created by the currently logged-in employee.
+~~Return expenses created by the currently logged-in employee.~~
 
-### Get Expense by ID
+### ~~Get Expense by ID~~
 
 ```text
 GET /api/expenses/{id}
 ```
 
-Rules:
+~~Rules:~~
 
-- Employees can view their own expenses.
-- Managers and admins can view expenses according to their permissions.
-- Return `404 NOT FOUND` if the expense does not exist.
+- ~~Employees can view their own expenses.~~
+- ~~Managers and admins can view expenses according to their permissions.~~
+- ~~Return `404 NOT FOUND` if the expense does not exist.~~
 
 ### Update a Pending Expense
 
@@ -752,7 +752,7 @@ Each team member or group must submit:
 - Postman collection
 - Unit tests
 - Sample configuration files
-- Database sample data
+- ~~Database sample data~~
 - Explanation of JWT implementation
 - Explanation of role-based authorization
 

@@ -134,14 +134,14 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 
 ## Phase 3: Expenses
 
-### [ ] Step 3.1: Create, list mine, get by id
-- DTOs: `CreateExpenseRequest` (validated: positive amount, max 2 decimals, date not in future), `ExpenseResponse`. `ExpenseMapper`
-- `POST /api/expenses` → 201 + `Location` header. Status PENDING, submittedBy from the token, createdAt now
-- Shared `PageResponse` record for paginated lists (D15)
-- `GET /api/expenses/my` (paginated, newest first), `GET /api/expenses/{id}` (owner, or any manager/admin; else 403; missing → 404)
-- Seed sample expenses
-- Tests: expense creation, expense not found, unauthorized access
-- Manual check: create → 201 with `Location` header and PENDING status; amount 0 / missing category / future date → 400; unknown id → 404; another employee's expense → 403; "my expenses" newest first, `?page=&size=` works
+### [x] ~~Step 3.1: Create, list mine, get by id~~
+- ~~DTOs: `CreateExpenseRequest` (validated: positive amount, max 2 decimals, date not in future), `ExpenseResponse`. `ExpenseMapper`~~
+- ~~`POST /api/expenses` → 201 + `Location` header. Status PENDING, submittedBy from the token, createdAt now~~
+- ~~Shared `PageResponse` record for paginated lists (D15)~~
+- ~~`GET /api/expenses/my` (paginated, newest first), `GET /api/expenses/{id}` (owner, or any manager/admin; else 403; missing → 404)~~
+- ~~Seed sample expenses~~
+- ~~Tests: expense creation, expense not found, unauthorized access~~
+- ~~Manual check: create → 201 with `Location` header and PENDING status; amount 0 / missing category / future date → 400; unknown id → 404; another employee's expense → 403; "my expenses" newest first, `?page=&size=` works~~
 
 ### [ ] Step 3.2: Update and cancel
 - `PUT /api/expenses/{id}`: owner only, PENDING only, editable fields only
