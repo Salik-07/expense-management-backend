@@ -1,0 +1,262 @@
+package com.salik.expensemanagement.controller;
+
+import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.response.ExpenseResponse;
+import com.salik.expensemanagement.dto.response.PageResponse;
+import com.salik.expensemanagement.exception.ResourceNotFoundException;
+import com.salik.expensemanagement.model.ExpenseCategory;
+import com.salik.expensemanagement.model.ExpenseStatus;
+import com.salik.expensemanagement.model.Role;
+import com.salik.expensemanagement.model.User;
+import com.salik.expensemanagement.security.CustomUserDetails;
+import com.salik.expensemanagement.security.JwtService;
+import com.salik.expensemanagement.security.RestAccessDeniedHandler;
+import com.salik.expensemanagement.security.RestAuthenticationEntryPoint;
+import com.salik.expensemanagement.security.SecurityConfig;
+import com.salik.expensemanagement.service.ExpenseService;
+import com.salik.expensemanagement.service.RevokedTokenService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Web-layer tests for ExpenseController, with the real security setup (JWT filter + URL rules).
+ *
+ * ExpenseService is a mock, so these tests check the HTTP side: status codes, JSON, the Location
+ * header, validation, who may call what, and what the controller passes to the service.
+ * The tokens are scripted strings, like in SecurityConfigTest: no real JWTs, no MongoDB.
+ */
+@WebMvcTest(ExpenseController.class)
+@Import({SecurityConfig.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class})
+class ExpenseControllerTest {
+
+    private static final String ALI_TOKEN = "ali-token";
+    private static final String SARA_TOKEN = "sara-token";
+
+    private static final String VALID_BODY = """
+            {
+              "title": "Client Meeting Travel",
+              "description": "Taxi fare for client meeting",
+              "amount": 2500.00,
+              "category": "TRAVEL",
+              "expenseDate": "2026-12-08T09:30:00Z"
+            }""";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private ExpenseService expenseService;
+
+    // Needed by SecurityConfig and the JWT filter
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
+
+    @MockitoBean
+    private RevokedTokenService revokedTokenService;
+
+    @BeforeEach
+    void scriptTokens() {
+        givenToken(ALI_TOKEN, "ali-id", "ali@example.com", Role.EMPLOYEE);
+        givenToken(SARA_TOKEN, "sara-id", "manager@example.com", Role.MANAGER);
+    }
+
+    // ---------- POST /api/expenses ----------
+
+    @Test
+    void create_validRequest_returns201WithLocationHeaderAndPendingExpense() throws Exception {
+        when(expenseService.create(any(CreateExpenseRequest.class), any(CustomUserDetails.class)))
+                .thenReturn(expenseResponse("e1", "ali-id"));
+
+        mockMvc.perform(post("/api/expenses").header("Authorization", "Bearer " + ALI_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "http://localhost/api/expenses/e1"))
+                .andExpect(jsonPath("$.id").value("e1"))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.submittedBy").value("ali-id"));
+
+        // The service gets the logged-in user from the token, not from the body
+        ArgumentCaptor<CustomUserDetails> user = ArgumentCaptor.forClass(CustomUserDetails.class);
+        verify(expenseService).create(any(CreateExpenseRequest.class), user.capture());
+        assertThat(user.getValue().getId()).isEqualTo("ali-id");
+    }
+
+    @Test
+    void create_invalidFields_returns400WithFieldMessagesAndSkipsService() throws Exception {
+        String body = """
+                { "title": "", "amount": 0, "expenseDate": "2099-01-01T00:00:00Z" }""";
+
+        mockMvc.perform(post("/api/expenses").header("Authorization", "Bearer " + ALI_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Title is required"))
+                .andExpect(jsonPath("$.amount").value("Amount must be greater than zero"))
+                .andExpect(jsonPath("$.category").value("Category is required"))
+                .andExpect(jsonPath("$.expenseDate").value("Expense date cannot be in the future"));
+
+        verify(expenseService, never()).create(any(), any());
+    }
+
+    @Test
+    void create_unknownCategory_returns400ListingTheCategories() throws Exception {
+        String body = VALID_BODY.replace("TRAVEL", "PIZZA");
+
+        mockMvc.perform(post("/api/expenses").header("Authorization", "Bearer " + ALI_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.category")
+                        .value("Must be one of: TRAVEL, FOOD, ACCOMMODATION, OFFICE_SUPPLIES, TRAINING, OTHER"));
+    }
+
+    @Test
+    void create_noToken_returns401() throws Exception {
+        mockMvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isUnauthorized());
+
+        verify(expenseService, never()).create(any(), any());
+    }
+
+    @Test
+    void create_asManager_returns403() throws Exception {
+        // Only employees submit expenses
+        mockMvc.perform(post("/api/expenses").header("Authorization", "Bearer " + SARA_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isForbidden());
+
+        verify(expenseService, never()).create(any(), any());
+    }
+
+    // ---------- GET /api/expenses/my ----------
+
+    @Test
+    void getMyExpenses_noParameters_usesNewestFirstAnd20PerPage() throws Exception {
+        when(expenseService.getMyExpenses(any(CustomUserDetails.class), any(Pageable.class)))
+                .thenReturn(new PageResponse<>(List.of(expenseResponse("e1", "ali-id")), 0, 20, 1, 1));
+
+        mockMvc.perform(get("/api/expenses/my").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value("e1"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
+
+        Pageable pageable = capturePageable();
+        assertThat(pageable.getPageNumber()).isZero();
+        assertThat(pageable.getPageSize()).isEqualTo(20);
+        assertThat(pageable.getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "createdAt"));
+    }
+
+    @Test
+    void getMyExpenses_pageParameters_arePassedOnAndSizeIsCappedAt100() throws Exception {
+        when(expenseService.getMyExpenses(any(CustomUserDetails.class), any(Pageable.class)))
+                .thenReturn(new PageResponse<>(List.of(), 2, 100, 0, 0));
+
+        mockMvc.perform(get("/api/expenses/my?page=2&size=5000&sort=createdAt,asc")
+                        .header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isOk());
+
+        Pageable pageable = capturePageable();
+        assertThat(pageable.getPageNumber()).isEqualTo(2);
+        assertThat(pageable.getPageSize()).isEqualTo(100); // max-page-size in application.properties
+        assertThat(pageable.getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "createdAt"));
+    }
+
+    @Test
+    void getMyExpenses_asManager_returns403() throws Exception {
+        mockMvc.perform(get("/api/expenses/my").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isForbidden());
+    }
+
+    // ---------- GET /api/expenses/{id} ----------
+
+    @Test
+    void getById_found_returns200WithTheExpense() throws Exception {
+        when(expenseService.getById(eq("e1"), any(CustomUserDetails.class))).thenReturn(expenseResponse("e1", "ali-id"));
+
+        mockMvc.perform(get("/api/expenses/e1").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("e1"))
+                .andExpect(jsonPath("$.amount").value(2500.00))
+                .andExpect(jsonPath("$.expenseDate").value("2026-12-08T09:30:00Z"));
+    }
+
+    @Test
+    void getById_unknownId_returns404() throws Exception {
+        when(expenseService.getById(eq("missing"), any(CustomUserDetails.class)))
+                .thenThrow(new ResourceNotFoundException("Expense", "missing"));
+
+        mockMvc.perform(get("/api/expenses/missing").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Expense not found with id missing"));
+    }
+
+    @Test
+    void getById_anotherEmployeesExpense_returns403() throws Exception {
+        when(expenseService.getById(eq("e2"), any(CustomUserDetails.class)))
+                .thenThrow(new AccessDeniedException("Not the owner of this expense"));
+
+        mockMvc.perform(get("/api/expenses/e2").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value("You do not have permission to perform this action"));
+    }
+
+    @Test
+    void getById_noToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/expenses/e1"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // ---------- helpers ----------
+
+    /** Scripts the JWT filter's mocks so "Bearer <token>" belongs to this user. */
+    private void givenToken(String token, String id, String email, Role role) {
+        when(jwtService.extractEmail(token)).thenReturn(email);
+        when(userDetailsService.loadUserByUsername(email)).thenReturn(new CustomUserDetails(
+                new User(id, "Test User", email, "$2a$10$hash", role, true, Instant.now())));
+    }
+
+    private Pageable capturePageable() {
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(expenseService).getMyExpenses(any(CustomUserDetails.class), pageable.capture());
+        return pageable.getValue();
+    }
+
+    private static ExpenseResponse expenseResponse(String id, String submittedBy) {
+        return new ExpenseResponse(id, "Client Meeting Travel", "Taxi fare for client meeting",
+                new BigDecimal("2500.00"), ExpenseCategory.TRAVEL, Instant.parse("2026-12-08T09:30:00Z"),
+                ExpenseStatus.PENDING, submittedBy, null, null, Instant.parse("2026-12-09T08:00:00Z"), null);
+    }
+}
