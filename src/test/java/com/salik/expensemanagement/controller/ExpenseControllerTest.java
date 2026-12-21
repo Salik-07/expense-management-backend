@@ -23,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
@@ -62,6 +63,7 @@ class ExpenseControllerTest {
 
     private static final String ALI_TOKEN = "ali-token";
     private static final String SARA_TOKEN = "sara-token";
+    private static final String ADMIN_TOKEN = "admin-token";
 
     private static final String VALID_BODY = """
             {
@@ -92,6 +94,7 @@ class ExpenseControllerTest {
     void scriptTokens() {
         givenToken(ALI_TOKEN, "ali-id", "ali@example.com", Role.EMPLOYEE);
         givenToken(SARA_TOKEN, "sara-id", "manager@example.com", Role.MANAGER);
+        givenToken(ADMIN_TOKEN, "admin-id", "admin@example.com", Role.ADMIN);
     }
 
     // ---------- POST /api/expenses ----------
@@ -352,6 +355,163 @@ class ExpenseControllerTest {
         verify(expenseService, never()).cancel(any(), any());
     }
 
+    // ---------- GET /api/expenses/pending ----------
+
+    @Test
+    void getPending_noParameters_usesOldestFirstAnd20PerPage() throws Exception {
+        when(expenseService.getPendingExpenses(any(Pageable.class)))
+                .thenReturn(new PageResponse<>(List.of(expenseResponse("e1", "ali-id")), 0, 20, 1, 1));
+
+        mockMvc.perform(get("/api/expenses/pending").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value("e1"))
+                .andExpect(jsonPath("$.content[0].status").value("PENDING"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(expenseService).getPendingExpenses(pageable.capture());
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(20);
+        assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "createdAt"));
+    }
+
+    @Test
+    void getPending_asAdmin_returns200() throws Exception {
+        when(expenseService.getPendingExpenses(any(Pageable.class)))
+                .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
+
+        mockMvc.perform(get("/api/expenses/pending").header("Authorization", "Bearer " + ADMIN_TOKEN))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getPending_asEmployee_returns403() throws Exception {
+        mockMvc.perform(get("/api/expenses/pending").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isForbidden());
+
+        verify(expenseService, never()).getPendingExpenses(any());
+    }
+
+    // ---------- PATCH /api/expenses/{id}/approve ----------
+
+    @Test
+    void approve_asManager_returns200WithApprovedExpenseAndPassesTheReviewer() throws Exception {
+        when(expenseService.approve(eq("e1"), any(CustomUserDetails.class)))
+                .thenReturn(reviewedResponse(ExpenseStatus.APPROVED, null));
+
+        // No body needed
+        mockMvc.perform(patch("/api/expenses/e1/approve").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.reviewedBy").value("sara-id"))
+                .andExpect(jsonPath("$.reviewedAt").value("2026-12-10T10:00:00Z"));
+
+        ArgumentCaptor<CustomUserDetails> reviewer = ArgumentCaptor.forClass(CustomUserDetails.class);
+        verify(expenseService).approve(eq("e1"), reviewer.capture());
+        assertThat(reviewer.getValue().getId()).isEqualTo("sara-id");
+    }
+
+    @Test
+    void approve_asEmployee_returns403BeforeReachingTheService() throws Exception {
+        mockMvc.perform(patch("/api/expenses/e1/approve").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+
+        verify(expenseService, never()).approve(any(), any());
+    }
+
+    @Test
+    void approve_withoutToken_returns401() throws Exception {
+        mockMvc.perform(patch("/api/expenses/e1/approve"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void approve_twice_returns409() throws Exception {
+        when(expenseService.approve(eq("e1"), any(CustomUserDetails.class)))
+                .thenThrow(new InvalidStatusTransitionException("Cannot approve an expense with status APPROVED"));
+
+        mockMvc.perform(patch("/api/expenses/e1/approve").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Cannot approve an expense with status APPROVED"));
+    }
+
+    @Test
+    void approve_ownExpense_returns403() throws Exception {
+        when(expenseService.approve(eq("e1"), any(CustomUserDetails.class)))
+                .thenThrow(new AccessDeniedException("You cannot review your own expense"));
+
+        mockMvc.perform(patch("/api/expenses/e1/approve").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("You do not have permission to perform this action"));
+    }
+
+    @Test
+    void approve_anotherReviewerSavedFirst_returns409() throws Exception {
+        when(expenseService.approve(eq("e1"), any(CustomUserDetails.class)))
+                .thenThrow(new OptimisticLockingFailureException("Version mismatch"));
+
+        mockMvc.perform(patch("/api/expenses/e1/approve").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("This record was changed by someone else. Reload it and try again"));
+    }
+
+    @Test
+    void approve_unknownId_returns404() throws Exception {
+        when(expenseService.approve(eq("missing"), any(CustomUserDetails.class)))
+                .thenThrow(new ResourceNotFoundException("Expense", "missing"));
+
+        mockMvc.perform(patch("/api/expenses/missing/approve").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isNotFound());
+    }
+
+    // ---------- PATCH /api/expenses/{id}/reject ----------
+
+    @Test
+    void reject_withReason_returns200AndPassesTheTrimmedReason() throws Exception {
+        when(expenseService.reject(eq("e1"), any(), any(CustomUserDetails.class)))
+                .thenReturn(reviewedResponse(ExpenseStatus.REJECTED, "Receipt is missing"));
+
+        mockMvc.perform(patch("/api/expenses/e1/reject").header("Authorization", "Bearer " + SARA_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content("{ \"reason\": \"  Receipt is missing  \" }"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJECTED"))
+                .andExpect(jsonPath("$.rejectionReason").value("Receipt is missing"));
+
+        verify(expenseService).reject(eq("e1"), eq("Receipt is missing"), any(CustomUserDetails.class));
+    }
+
+    @Test
+    void reject_missingOrBlankReason_returns400AndSkipsService() throws Exception {
+        for (String body : new String[]{"{}", "{ \"reason\": \"   \" }"}) {
+            mockMvc.perform(patch("/api/expenses/e1/reject").header("Authorization", "Bearer " + SARA_TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.reason").value("Rejection reason is required"));
+        }
+
+        verify(expenseService, never()).reject(any(), any(), any());
+    }
+
+    @Test
+    void reject_notPending_returns409() throws Exception {
+        when(expenseService.reject(eq("e1"), any(), any(CustomUserDetails.class)))
+                .thenThrow(new InvalidStatusTransitionException("Cannot reject an expense with status APPROVED"));
+
+        mockMvc.perform(patch("/api/expenses/e1/reject").header("Authorization", "Bearer " + SARA_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content("{ \"reason\": \"Too late\" }"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Cannot reject an expense with status APPROVED"));
+    }
+
+    @Test
+    void reject_asEmployee_returns403BeforeReachingTheService() throws Exception {
+        mockMvc.perform(patch("/api/expenses/e1/reject").header("Authorization", "Bearer " + ALI_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content("{ \"reason\": \"No\" }"))
+                .andExpect(status().isForbidden());
+
+        verify(expenseService, never()).reject(any(), any(), any());
+    }
+
     // ---------- helpers ----------
 
     /** Scripts the JWT filter's mocks so "Bearer <token>" belongs to this user. */
@@ -365,6 +525,14 @@ class ExpenseControllerTest {
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(expenseService).getMyExpenses(any(CustomUserDetails.class), pageable.capture());
         return pageable.getValue();
+    }
+
+    /** Ali's expense after Sara reviewed it. */
+    private static ExpenseResponse reviewedResponse(ExpenseStatus status, String rejectionReason) {
+        return new ExpenseResponse("e1", "Client Meeting Travel", "Taxi fare for client meeting",
+                new BigDecimal("2500.00"), ExpenseCategory.TRAVEL, Instant.parse("2026-12-08T09:30:00Z"),
+                status, "ali-id", "sara-id", Instant.parse("2026-12-10T10:00:00Z"),
+                Instant.parse("2026-12-09T08:00:00Z"), rejectionReason);
     }
 
     private static ExpenseResponse expenseResponse(String id, String submittedBy) {

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -246,6 +247,143 @@ class ExpenseServiceTest {
                     .isInstanceOf(InvalidStatusTransitionException.class)
                     .hasMessage("Cannot cancel an expense with status " + status);
         }
+        verify(expenseRepository, never()).save(any());
+    }
+
+    // ---------- pending queue ----------
+
+    @Test
+    void getPendingExpenses_asksForPendingOnlyAndReturnsThePage() {
+        Pageable pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "createdAt"));
+        when(expenseRepository.findByStatus(ExpenseStatus.PENDING, pageable))
+                .thenReturn(new PageImpl<>(List.of(expense("e1", "ali-id"), expense("e2", "bob-id")), pageable, 2));
+
+        PageResponse<ExpenseResponse> page = expenseService.getPendingExpenses(pageable);
+
+        // Every employee's pending expenses (D7: no teams), in the order the repository returned them
+        assertThat(page.content()).extracting(ExpenseResponse::id).containsExactly("e1", "e2");
+        assertThat(page.totalElements()).isEqualTo(2);
+    }
+
+    // ---------- approve ----------
+
+    @Test
+    void approve_pending_setsApprovedAndRecordsTheReviewer() {
+        Expense stored = expense("e1", "ali-id");
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(stored));
+        when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ExpenseResponse response = expenseService.approve("e1", SARA);
+
+        assertThat(response.status()).isEqualTo(ExpenseStatus.APPROVED);
+        assertThat(response.reviewedBy()).isEqualTo("sara-id");
+        assertThat(response.reviewedAt()).isCloseTo(Instant.now(), within(Duration.ofSeconds(5)));
+        assertThat(response.rejectionReason()).isNull();
+        assertThat(response.submittedBy()).isEqualTo("ali-id"); // the owner doesn't change
+        verify(expenseRepository).save(stored);
+    }
+
+    @Test
+    void approve_asAdmin_isAllowedToo() {
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id")));
+        when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(expenseService.approve("e1", ADMIN).reviewedBy()).isEqualTo("admin-id");
+    }
+
+    @Test
+    void approve_twice_secondCallThrowsInvalidStatusTransition() {
+        Expense stored = expense("e1", "ali-id"); // the same object comes back from findById both times
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(stored));
+        when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        expenseService.approve("e1", SARA);
+
+        assertThatThrownBy(() -> expenseService.approve("e1", SARA))
+                .isInstanceOf(InvalidStatusTransitionException.class) // → 409
+                .hasMessage("Cannot approve an expense with status APPROVED");
+        verify(expenseRepository).save(stored); // only once
+    }
+
+    @Test
+    void approve_notPending_throwsInvalidStatusTransitionAndSavesNothing() {
+        for (ExpenseStatus status : new ExpenseStatus[]{ExpenseStatus.REJECTED, ExpenseStatus.CANCELLED}) {
+            when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id", status)));
+
+            assertThatThrownBy(() -> expenseService.approve("e1", SARA))
+                    .isInstanceOf(InvalidStatusTransitionException.class)
+                    .hasMessage("Cannot approve an expense with status " + status);
+        }
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void approve_ownExpense_throwsAccessDeniedAndSavesNothing() {
+        // Sara submitted it before she was promoted to manager (D8: no self-approval)
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "sara-id")));
+
+        assertThatThrownBy(() -> expenseService.approve("e1", SARA))
+                .isInstanceOf(AccessDeniedException.class) // → 403
+                .hasMessage("You cannot review your own expense");
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void approve_unknownId_throwsNotFound() {
+        when(expenseRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> expenseService.approve("missing", SARA))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void approve_anotherReviewerSavedFirst_letsTheOptimisticLockingFailureThrough() {
+        // Both managers read the expense while it was PENDING; the other one saved first, so our save
+        // finds a newer version and fails. The exception must reach GlobalExceptionHandler (→ 409).
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id")));
+        when(expenseRepository.save(any(Expense.class)))
+                .thenThrow(new OptimisticLockingFailureException("Version mismatch"));
+
+        assertThatThrownBy(() -> expenseService.approve("e1", SARA))
+                .isInstanceOf(OptimisticLockingFailureException.class);
+    }
+
+    // ---------- reject ----------
+
+    @Test
+    void reject_pending_setsRejectedWithTheReasonAndRecordsTheReviewer() {
+        Expense stored = expense("e1", "ali-id");
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(stored));
+        when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ExpenseResponse response = expenseService.reject("e1", "Receipt is missing", SARA);
+
+        assertThat(response.status()).isEqualTo(ExpenseStatus.REJECTED);
+        assertThat(response.rejectionReason()).isEqualTo("Receipt is missing");
+        assertThat(response.reviewedBy()).isEqualTo("sara-id");
+        assertThat(response.reviewedAt()).isCloseTo(Instant.now(), within(Duration.ofSeconds(5)));
+        verify(expenseRepository).save(stored);
+    }
+
+    @Test
+    void reject_notPending_throwsInvalidStatusTransitionAndSavesNothing() {
+        for (ExpenseStatus status : new ExpenseStatus[]{ExpenseStatus.APPROVED, ExpenseStatus.REJECTED,
+                ExpenseStatus.CANCELLED}) {
+            when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id", status)));
+
+            assertThatThrownBy(() -> expenseService.reject("e1", "Too late", SARA))
+                    .isInstanceOf(InvalidStatusTransitionException.class)
+                    .hasMessage("Cannot reject an expense with status " + status);
+        }
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void reject_ownExpense_throwsAccessDeniedAndSavesNothing() {
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "sara-id")));
+
+        assertThatThrownBy(() -> expenseService.reject("e1", "Not needed", SARA))
+                .isInstanceOf(AccessDeniedException.class);
         verify(expenseRepository, never()).save(any());
     }
 
