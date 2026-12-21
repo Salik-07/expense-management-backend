@@ -167,6 +167,7 @@ public class ExpenseService {
         expense.setStatus(ExpenseStatus.APPROVED);
         markReviewed(expense, reviewer);
         Expense saved = expenseRepository.save(expense);
+        log.info("Expense approved. expenseId={}, reviewerId={}", saved.getId(), reviewer.getId());
         return expenseMapper.toResponse(saved);
     }
 
@@ -185,6 +186,8 @@ public class ExpenseService {
         expense.setRejectionReason(reason);
         markReviewed(expense, reviewer);
         Expense saved = expenseRepository.save(expense);
+        // Only ids: the reason is free text typed by a person, so it stays out of the logs.
+        log.info("Expense rejected. expenseId={}, reviewerId={}", saved.getId(), reviewer.getId());
         return expenseMapper.toResponse(saved);
     }
 
@@ -230,6 +233,7 @@ public class ExpenseService {
      */
     private void ensureNotOwnExpense(Expense expense, CustomUserDetails reviewer) {
         if (isOwner(expense, reviewer)) {
+            log.warn("Expense review denied: own expense. expenseId={}, userId={}", expense.getId(), reviewer.getId());
             throw new AccessDeniedException("You cannot review your own expense");
         }
     }
