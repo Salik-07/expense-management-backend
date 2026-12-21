@@ -1,8 +1,10 @@
 package com.salik.expensemanagement.service;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
+import com.salik.expensemanagement.exception.InvalidStatusTransitionException;
 import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.mapper.ExpenseMapper;
 import com.salik.expensemanagement.model.Expense;
@@ -34,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -142,6 +145,110 @@ class ExpenseServiceTest {
                 .hasMessage("Expense not found with id missing");
     }
 
+    // ---------- update ----------
+
+    private static final UpdateExpenseRequest UPDATE = new UpdateExpenseRequest("Team Lunch with client",
+            "Added the client", new BigDecimal("2400.00"), ExpenseCategory.FOOD, Instant.parse("2026-12-14T13:00:00Z"));
+
+    @Test
+    void update_ownerAndPending_changesOnlyTheEditableFields() {
+        Expense stored = expense("e1", "ali-id");
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(stored));
+        when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ExpenseResponse response = expenseService.update("e1", UPDATE, ALI);
+
+        // The five editable fields have the new values...
+        assertThat(response.title()).isEqualTo("Team Lunch with client");
+        assertThat(response.description()).isEqualTo("Added the client");
+        assertThat(response.amount()).isEqualByComparingTo("2400.00");
+        assertThat(response.expenseDate()).isEqualTo(Instant.parse("2026-12-14T13:00:00Z"));
+        // ...everything else is unchanged
+        assertThat(response.status()).isEqualTo(ExpenseStatus.PENDING);
+        assertThat(response.submittedBy()).isEqualTo("ali-id");
+        assertThat(response.createdAt()).isEqualTo(Instant.parse("2026-12-15T16:00:00Z"));
+        verify(expenseRepository).save(stored);
+    }
+
+    @Test
+    void update_notTheOwner_throwsAccessDeniedAndSavesNothing() {
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id")));
+
+        assertThatThrownBy(() -> expenseService.update("e1", UPDATE, BOB))
+                .isInstanceOf(AccessDeniedException.class); // → 403
+        assertThatThrownBy(() -> expenseService.update("e1", UPDATE, SARA))
+                .isInstanceOf(AccessDeniedException.class); // managers don't edit employees' expenses
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void update_notPending_throwsInvalidStatusTransitionAndSavesNothing() {
+        for (ExpenseStatus status : new ExpenseStatus[]{ExpenseStatus.APPROVED, ExpenseStatus.REJECTED,
+                ExpenseStatus.CANCELLED}) {
+            when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id", status)));
+
+            assertThatThrownBy(() -> expenseService.update("e1", UPDATE, ALI))
+                    .isInstanceOf(InvalidStatusTransitionException.class) // → 409
+                    .hasMessage("Cannot update an expense with status " + status);
+        }
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void update_strangerOnApprovedExpense_getsAccessDeniedNotTheStatus() {
+        // The owner check runs first, so a stranger learns nothing about the expense's status
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id", ExpenseStatus.APPROVED)));
+
+        assertThatThrownBy(() -> expenseService.update("e1", UPDATE, BOB))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void update_unknownId_throwsNotFound() {
+        when(expenseRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> expenseService.update("missing", UPDATE, ALI))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    // ---------- cancel ----------
+
+    @Test
+    void cancel_ownerAndPending_setsCancelledAndKeepsTheExpense() {
+        Expense stored = expense("e1", "ali-id");
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(stored));
+        when(expenseRepository.save(any(Expense.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ExpenseResponse response = expenseService.cancel("e1", ALI);
+
+        assertThat(response.status()).isEqualTo(ExpenseStatus.CANCELLED);
+        assertThat(response.title()).isEqualTo("Team Lunch"); // the rest is unchanged
+        verify(expenseRepository).save(stored);               // saved, not deleted
+        verify(expenseRepository, never()).delete(any());
+    }
+
+    @Test
+    void cancel_notTheOwner_throwsAccessDeniedAndSavesNothing() {
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id")));
+
+        assertThatThrownBy(() -> expenseService.cancel("e1", BOB)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> expenseService.cancel("e1", SARA)).isInstanceOf(AccessDeniedException.class);
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void cancel_notPending_throwsInvalidStatusTransition() {
+        for (ExpenseStatus status : new ExpenseStatus[]{ExpenseStatus.APPROVED, ExpenseStatus.REJECTED,
+                ExpenseStatus.CANCELLED}) {
+            when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id", status)));
+
+            assertThatThrownBy(() -> expenseService.cancel("e1", ALI))
+                    .isInstanceOf(InvalidStatusTransitionException.class)
+                    .hasMessage("Cannot cancel an expense with status " + status);
+        }
+        verify(expenseRepository, never()).save(any());
+    }
+
     // ---------- helpers ----------
 
     private static CustomUserDetails user(String id, Role role) {
@@ -150,13 +257,17 @@ class ExpenseServiceTest {
     }
 
     private static Expense expense(String id, String submittedBy) {
+        return expense(id, submittedBy, ExpenseStatus.PENDING);
+    }
+
+    private static Expense expense(String id, String submittedBy, ExpenseStatus status) {
         Expense expense = new Expense();
         expense.setId(id);
         expense.setTitle("Team Lunch");
         expense.setAmount(new BigDecimal("1850.50"));
         expense.setCategory(ExpenseCategory.FOOD);
         expense.setExpenseDate(Instant.parse("2026-12-15T13:00:00Z"));
-        expense.setStatus(ExpenseStatus.PENDING);
+        expense.setStatus(status);
         expense.setSubmittedBy(submittedBy);
         expense.setCreatedAt(Instant.parse("2026-12-15T16:00:00Z"));
         return expense;

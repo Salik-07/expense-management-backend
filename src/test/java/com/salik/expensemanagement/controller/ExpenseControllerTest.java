@@ -1,8 +1,10 @@
 package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
+import com.salik.expensemanagement.exception.InvalidStatusTransitionException;
 import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.model.ExpenseCategory;
 import com.salik.expensemanagement.model.ExpenseStatus;
@@ -40,7 +42,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -237,6 +241,115 @@ class ExpenseControllerTest {
     void getById_noToken_returns401() throws Exception {
         mockMvc.perform(get("/api/expenses/e1"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    // ---------- PUT /api/expenses/{id} ----------
+
+    @Test
+    void update_validRequest_returns200AndPassesIdBodyAndUser() throws Exception {
+        when(expenseService.update(eq("e1"), any(UpdateExpenseRequest.class), any(CustomUserDetails.class)))
+                .thenReturn(expenseResponse("e1", "ali-id"));
+
+        mockMvc.perform(put("/api/expenses/e1").header("Authorization", "Bearer " + ALI_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("e1"));
+
+        ArgumentCaptor<UpdateExpenseRequest> body = ArgumentCaptor.forClass(UpdateExpenseRequest.class);
+        ArgumentCaptor<CustomUserDetails> user = ArgumentCaptor.forClass(CustomUserDetails.class);
+        verify(expenseService).update(eq("e1"), body.capture(), user.capture());
+        assertThat(body.getValue().title()).isEqualTo("Client Meeting Travel");
+        assertThat(user.getValue().getId()).isEqualTo("ali-id");
+    }
+
+    @Test
+    void update_invalidFields_returns400AndSkipsService() throws Exception {
+        String body = """
+                { "title": "", "amount": -1, "category": "FOOD", "expenseDate": "2026-12-15T13:00:00Z" }""";
+
+        mockMvc.perform(put("/api/expenses/e1").header("Authorization", "Bearer " + ALI_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Title is required"))
+                .andExpect(jsonPath("$.amount").value("Amount must be greater than zero"));
+
+        verify(expenseService, never()).update(any(), any(), any());
+    }
+
+    @Test
+    void update_notPending_returns409() throws Exception {
+        when(expenseService.update(eq("e1"), any(UpdateExpenseRequest.class), any(CustomUserDetails.class)))
+                .thenThrow(new InvalidStatusTransitionException("Cannot update an expense with status APPROVED"));
+
+        mockMvc.perform(put("/api/expenses/e1").header("Authorization", "Bearer " + ALI_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value("Cannot update an expense with status APPROVED"));
+    }
+
+    @Test
+    void update_notTheOwner_returns403() throws Exception {
+        when(expenseService.update(eq("e2"), any(UpdateExpenseRequest.class), any(CustomUserDetails.class)))
+                .thenThrow(new AccessDeniedException("Not the owner of this expense"));
+
+        mockMvc.perform(put("/api/expenses/e2").header("Authorization", "Bearer " + ALI_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("You do not have permission to perform this action"));
+    }
+
+    @Test
+    void update_asManager_returns403BeforeReachingTheService() throws Exception {
+        mockMvc.perform(put("/api/expenses/e1").header("Authorization", "Bearer " + SARA_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isForbidden());
+
+        verify(expenseService, never()).update(any(), any(), any());
+    }
+
+    // ---------- PATCH /api/expenses/{id}/cancel ----------
+
+    @Test
+    void cancel_owner_returns200WithCancelledExpense() throws Exception {
+        ExpenseResponse cancelled = new ExpenseResponse("e1", "Taxi to Airport", null, new BigDecimal("1200.00"),
+                ExpenseCategory.TRAVEL, Instant.parse("2026-12-15T13:00:00Z"), ExpenseStatus.CANCELLED, "ali-id",
+                null, null, Instant.parse("2026-12-15T16:00:00Z"), null);
+        when(expenseService.cancel(eq("e1"), any(CustomUserDetails.class))).thenReturn(cancelled);
+
+        // No body needed
+        mockMvc.perform(patch("/api/expenses/e1/cancel").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    @Test
+    void cancel_notPending_returns409() throws Exception {
+        when(expenseService.cancel(eq("e1"), any(CustomUserDetails.class)))
+                .thenThrow(new InvalidStatusTransitionException("Cannot cancel an expense with status CANCELLED"));
+
+        mockMvc.perform(patch("/api/expenses/e1/cancel").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Cannot cancel an expense with status CANCELLED"));
+    }
+
+    @Test
+    void cancel_notTheOwner_returns403() throws Exception {
+        when(expenseService.cancel(eq("e2"), any(CustomUserDetails.class)))
+                .thenThrow(new AccessDeniedException("Not the owner of this expense"));
+
+        mockMvc.perform(patch("/api/expenses/e2/cancel").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void cancel_asManagerOrWithoutToken_isRefusedBeforeReachingTheService() throws Exception {
+        mockMvc.perform(patch("/api/expenses/e1/cancel").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/expenses/e1/cancel"))
+                .andExpect(status().isUnauthorized());
+
+        verify(expenseService, never()).cancel(any(), any());
     }
 
     // ---------- helpers ----------
