@@ -1,6 +1,7 @@
 package com.salik.expensemanagement.mapper;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.model.Expense;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,18 @@ public class ExpenseMapper {
         expense.setCategory(request.category());
         expense.setExpenseDate(request.expenseDate());
         return expense;
+    }
+
+    /**
+     * Copies the new values of the five editable fields onto an existing Expense (PUT).
+     * Everything else (id, status, owner, dates, review fields, version) is left untouched.
+     */
+    public void updateEntity(Expense expense, UpdateExpenseRequest request) {
+        expense.setTitle(request.title());
+        expense.setDescription(request.description());
+        expense.setAmount(request.amount());
+        expense.setCategory(request.category());
+        expense.setExpenseDate(request.expenseDate());
     }
 
     // Turns the saved document into the JSON response.

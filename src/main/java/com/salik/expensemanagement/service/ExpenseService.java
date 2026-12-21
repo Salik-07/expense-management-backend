@@ -1,8 +1,10 @@
 package com.salik.expensemanagement.service;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
+import com.salik.expensemanagement.exception.InvalidStatusTransitionException;
 import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.mapper.ExpenseMapper;
 import com.salik.expensemanagement.model.Expense;
@@ -18,6 +20,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Business rules for expenses. The only class that talks to ExpenseRepository.
@@ -45,7 +48,9 @@ public class ExpenseService {
         Expense expense = expenseMapper.toEntity(request);
         expense.setStatus(ExpenseStatus.PENDING);
         expense.setSubmittedBy(user.getId());
-        expense.setCreatedAt(Instant.now());
+        // MongoDB dates keep milliseconds only. Cutting the rest off now means the create response shows
+        // exactly what later reads show (…08:00:00.123Z), not a longer time that "changes" later.
+        expense.setCreatedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
 
         Expense saved = expenseRepository.save(expense); // MongoDB generates the id
         log.info("Expense created. expenseId={}, userId={}, category={}",
@@ -71,6 +76,24 @@ public class ExpenseService {
         return expenseMapper.toResponse(expense);
     }
 
+    /**
+     * The owner edits their expense while it is still waiting for review. Checked in this order:
+     *   1. It doesn't exist                → 404
+     *   2. The user isn't its owner        → 403 (before the status check, so a stranger learns nothing about it)
+     *   3. It isn't PENDING any more       → 409, e.g. "Cannot update an expense with status APPROVED"
+     * Only the five editable fields change; status, owner, dates and review fields stay as they are.
+     */
+    public ExpenseResponse update(String id, UpdateExpenseRequest request, CustomUserDetails user) {
+        Expense expense = findExpense(id);
+        ensureOwner(expense, user);
+        ensurePending(expense, "update");
+
+        expenseMapper.updateEntity(expense, request);
+        Expense saved = expenseRepository.save(expense);
+        log.info("Expense updated. expenseId={}, userId={}", saved.getId(), user.getId());
+        return expenseMapper.toResponse(saved);
+    }
+
     // ---------- shared rules ----------
 
     private Expense findExpense(String id) {
@@ -80,12 +103,34 @@ public class ExpenseService {
 
     /** The owner may view their expense; managers and admins may view any expense. */
     private void ensureCanView(Expense expense, CustomUserDetails user) {
-        boolean isOwner = expense.getSubmittedBy().equals(user.getId());
         boolean isReviewer = user.getRole() == Role.MANAGER || user.getRole() == Role.ADMIN;
 
-        if (!isOwner && !isReviewer) {
+        if (!isOwner(expense, user) && !isReviewer) {
             log.warn("Expense access denied. expenseId={}, userId={}", expense.getId(), user.getId());
             throw new AccessDeniedException("Not the owner of this expense");
         }
+    }
+
+    /** Only the employee who submitted the expense may change it → otherwise 403. */
+    private void ensureOwner(Expense expense, CustomUserDetails user) {
+        if (!isOwner(expense, user)) {
+            log.warn("Expense change denied: not the owner. expenseId={}, userId={}", expense.getId(), user.getId());
+            throw new AccessDeniedException("Not the owner of this expense");
+        }
+    }
+
+    /**
+     * The one "PENDING only" rule, shared by every action that needs it (update, cancel, and later
+     * approve and reject) → otherwise 409, e.g. "Cannot update an expense with status APPROVED".
+     */
+    private void ensurePending(Expense expense, String action) {
+        if (expense.getStatus() != ExpenseStatus.PENDING) {
+            throw new InvalidStatusTransitionException(
+                    "Cannot " + action + " an expense with status " + expense.getStatus());
+        }
+    }
+
+    private static boolean isOwner(Expense expense, CustomUserDetails user) {
+        return expense.getSubmittedBy().equals(user.getId());
     }
 }

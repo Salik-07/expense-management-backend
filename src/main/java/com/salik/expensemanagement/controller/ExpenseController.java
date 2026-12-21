@@ -1,6 +1,7 @@
 package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
 import com.salik.expensemanagement.security.CustomUserDetails;
@@ -15,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -80,5 +82,16 @@ public class ExpenseController {
     @GetMapping("/{id}")
     public ExpenseResponse getById(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
         return expenseService.getById(id, user);
+    }
+
+    /**
+     * PUT /api/expenses/{id} → 200 with the updated expense. EMPLOYEE only (SecurityConfig).
+     * Invalid fields → 400; unknown id → 404; not the owner → 403; not PENDING any more → 409.
+     */
+    @PutMapping("/{id}")
+    public ExpenseResponse update(@PathVariable String id,
+                                  @Valid @RequestBody UpdateExpenseRequest request,
+                                  @AuthenticationPrincipal CustomUserDetails user) {
+        return expenseService.update(id, request, user);
     }
 }
