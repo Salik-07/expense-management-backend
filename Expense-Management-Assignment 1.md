@@ -31,8 +31,8 @@ Employees can:
 - ~~Create expenses~~
 - ~~View their own expenses~~
 - ~~View expense details~~
-- Update pending expenses
-- Cancel pending expenses
+- ~~Update pending expenses~~
+- ~~Cancel pending expenses~~
 
 ### Manager
 
@@ -341,27 +341,27 @@ GET /api/expenses/{id}
 - ~~Managers and admins can view expenses according to their permissions.~~
 - ~~Return `404 NOT FOUND` if the expense does not exist.~~
 
-### Update a Pending Expense
+### ~~Update a Pending Expense~~
 
 ```text
 PUT /api/expenses/{id}
 ```
 
-Only the employee who created the expense can update it.
+~~Only the employee who created the expense can update it.~~
 
-An expense can be updated only when its status is `PENDING`.
+~~An expense can be updated only when its status is `PENDING`.~~
 
-Approved, rejected, or cancelled expenses must not be updated.
+~~Approved, rejected, or cancelled expenses must not be updated.~~
 
-### Cancel an Expense
+### ~~Cancel an Expense~~
 
 ```text
 PATCH /api/expenses/{id}/cancel
 ```
 
-Only the employee who created the expense can cancel it.
+~~Only the employee who created the expense can cancel it.~~
 
-Only pending expenses can be cancelled.
+~~Only pending expenses can be cancelled.~~
 
 ### Get Pending Expenses
 
@@ -588,7 +588,7 @@ Add logging for:
 
 - ~~User registration~~
 - ~~Login attempts~~
-- Expense creation
+- ~~Expense creation~~
 - Expense approval and rejection
 - ~~Validation failures~~
 - ~~Unexpected exceptions~~
@@ -658,10 +658,10 @@ Write unit tests using JUnit and Mockito for:
 - ~~Successful login~~
 - ~~Invalid login~~
 - Expense creation
-- Expense not found
+- ~~Expense not found~~
 - Expense approval
 - Expense rejection
-- Invalid status transition
+- ~~Invalid status transition~~
 - ~~Unauthorized access~~
 - Monthly expense calculation
 
@@ -681,16 +681,16 @@ Use Mockito stubbing for repository and service dependencies.
 |---|---|
 | ~~User registered~~ | ~~`201 CREATED`~~ |
 | ~~Login successful~~ | ~~`200 OK`~~ |
-| Expense created | `201 CREATED` |
-| Data retrieved successfully | `200 OK` |
-| Expense cancelled | `200 OK` |
+| ~~Expense created~~ | ~~`201 CREATED`~~ |
+| ~~Data retrieved successfully~~ | ~~`200 OK`~~ |
+| ~~Expense cancelled~~ | ~~`200 OK`~~ |
 | Expense deleted successfully | `204 NO CONTENT` |
 | ~~Invalid request~~ | ~~`400 BAD REQUEST`~~ |
 | ~~Missing or invalid token~~ | ~~`401 UNAUTHORIZED`~~ |
 | ~~Insufficient role permissions~~ | ~~`403 FORBIDDEN`~~ |
-| Resource not found | `404 NOT FOUND` |
+| ~~Resource not found~~ | ~~`404 NOT FOUND`~~ |
 | ~~Duplicate email~~ | ~~`409 CONFLICT`~~ |
-| Unexpected error | `500 INTERNAL SERVER ERROR` |
+| ~~Unexpected error~~ | ~~`500 INTERNAL SERVER ERROR`~~ |
 
 ---
 

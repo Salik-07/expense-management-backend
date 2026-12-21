@@ -143,12 +143,12 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: expense creation, expense not found, unauthorized access~~
 - ~~Manual check: create → 201 with `Location` header and PENDING status; amount 0 / missing category / future date → 400; unknown id → 404; another employee's expense → 403; "my expenses" newest first, `?page=&size=` works~~
 
-### [ ] Step 3.2: Update and cancel
-- `PUT /api/expenses/{id}`: owner only, PENDING only, editable fields only
-- `PATCH /api/expenses/{id}/cancel`: owner only, PENDING only → CANCELLED
-- One shared `ensurePending` rule → 409
-- Tests: invalid status transition, non-owner update → 403
-- Manual check: update and cancel a pending expense → 200; update or cancel a cancelled one → 409; another employee's → 403
+### [x] ~~Step 3.2: Update and cancel~~
+- ~~`PUT /api/expenses/{id}`: owner only, PENDING only, editable fields only~~
+- ~~`PATCH /api/expenses/{id}/cancel`: owner only, PENDING only → CANCELLED~~
+- ~~One shared `ensurePending` rule → 409~~
+- ~~Tests: invalid status transition, non-owner update → 403~~
+- ~~Manual check: update and cancel a pending expense → 200; update or cancel a cancelled one → 409; another employee's → 403~~
 
 ### [ ] Step 3.3: Review (approve / reject)
 - `GET /api/expenses/pending` (paginated, oldest first)
