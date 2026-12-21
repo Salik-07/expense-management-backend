@@ -657,7 +657,7 @@ Write unit tests using JUnit and Mockito for:
 - ~~Duplicate email registration~~
 - ~~Successful login~~
 - ~~Invalid login~~
-- Expense creation
+- ~~Expense creation~~
 - ~~Expense not found~~
 - ~~Expense approval~~
 - ~~Expense rejection~~
