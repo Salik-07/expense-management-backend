@@ -162,13 +162,13 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 
 ## Phase 4: Search and reports
 
-### [ ] Step 4.1: Search and filtering
-- `GET /api/expenses?status=&category=&from=&to=&minAmount=&maxAmount=`, all optional, combined with AND, paginated
-- Custom repository fragment using `MongoTemplate` + `Criteria` (dynamic query)
-- Employees only see their own; managers/admins see all
-- Validation: bad enum/Instant → 400, `from > to` or `min > max` → 400
-- Tests: filters combined, employee scoping, invalid ranges
-- Manual check: each filter alone and combined; employee only sees own; `?status=DONE` → 400; `from` after `to` → 400; `minAmount` > `maxAmount` → 400
+### [x] ~~Step 4.1: Search and filtering~~
+- ~~`GET /api/expenses?status=&category=&from=&to=&minAmount=&maxAmount=`, all optional, combined with AND, paginated~~
+- ~~Custom repository fragment using `MongoTemplate` + `Criteria` (dynamic query)~~
+- ~~Employees only see their own; managers/admins see all~~
+- ~~Validation: bad enum/Instant → 400, `from > to` or `min > max` → 400~~
+- ~~Tests: filters combined, employee scoping, invalid ranges~~
+- ~~Manual check: each filter alone and combined; employee only sees own; `?status=DONE` → 400; `from` after `to` → 400; `minAmount` > `maxAmount` → 400~~
 
 ### [ ] Step 4.2: Monthly summary
 - `DateRangeUtil`: year + month → UTC `Instant` range

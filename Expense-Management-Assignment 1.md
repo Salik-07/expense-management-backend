@@ -13,7 +13,7 @@ The system should support:
 - ~~Role-based authorization~~
 - ~~Expense submission~~
 - ~~Expense approval and rejection~~
-- Expense searching and filtering
+- ~~Expense searching and filtering~~
 - Monthly expense summaries
 - Background report generation
 
@@ -39,7 +39,7 @@ Employees can:
 Managers can:
 
 - ~~Log in~~
-- View expenses submitted by employees
+- ~~View expenses submitted by employees~~
 - ~~Approve expenses~~
 - ~~Reject expenses~~
 - View expense summaries
@@ -49,7 +49,7 @@ Managers can:
 Admins can:
 
 - Manage users
-- View all expenses
+- ~~View all expenses~~
 - View system-level reports
 
 ---
@@ -433,43 +433,43 @@ Use the repository only from the service layer. Controllers must not directly ac
 
 ---
 
-## 8. Query Parameters and Filtering
+## ~~8. Query Parameters and Filtering~~
 
-Implement filtering using query parameters.
+~~Implement filtering using query parameters.~~
 
-### Filter by Status
+### ~~Filter by Status~~
 
 ```text
 GET /api/expenses?status=PENDING
 ```
 
-### Filter by Category
+### ~~Filter by Category~~
 
 ```text
 GET /api/expenses?category=TRAVEL
 ```
 
-### Filter by Instant Range
+### ~~Filter by Instant Range~~
 
 ```text
 GET /api/expenses?from=2026-12-01T00:00:00Z&to=2026-12-31T23:59:59Z
 ```
 
-Both query parameters must be parsed as `Instant`.
+~~Both query parameters must be parsed as `Instant`.~~
 
-### Filter by Amount
+### ~~Filter by Amount~~
 
 ```text
 GET /api/expenses?minAmount=1000&maxAmount=10000
 ```
 
-### Combined Filters
+### ~~Combined Filters~~
 
 ```text
 GET /api/expenses?status=APPROVED&category=TRAVEL
 ```
 
-The API should return only expenses matching all supplied filters.
+~~The API should return only expenses matching all supplied filters.~~
 
 ---
 
