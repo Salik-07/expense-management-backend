@@ -76,6 +76,19 @@ public class ExpenseController {
     }
 
     /**
+     * GET /api/expenses/pending?page=0&size=20 → 200 with one page of PENDING expenses from all employees.
+     * MANAGER and ADMIN only (SecurityConfig).
+     *
+     * No ?sort → oldest first, so whoever waited longest is reviewed first.
+     * "/pending" doesn't clash with "/{id}": Spring picks the exact path before the {id} pattern.
+     */
+    @GetMapping("/pending")
+    public PageResponse<ExpenseResponse> getPendingExpenses(
+            @SortDefault(sort = "createdAt", direction = Sort.Direction.ASC) Pageable pageable) {
+        return expenseService.getPendingExpenses(pageable);
+    }
+
+    /**
      * GET /api/expenses/{id} → 200 with the expense.
      * Unknown id → 404; an employee asking for someone else's expense → 403. Any logged-in role
      * may call this URL; the "own expense" rule is in ExpenseService.

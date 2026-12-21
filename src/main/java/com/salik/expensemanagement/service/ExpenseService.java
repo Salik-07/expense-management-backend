@@ -65,6 +65,15 @@ public class ExpenseService {
     }
 
     /**
+     * The review queue for managers and admins: every PENDING expense from every employee (D7: no teams),
+     * one page at a time, oldest first by default.
+     */
+    public PageResponse<ExpenseResponse> getPendingExpenses(Pageable pageable) {
+        Page<Expense> page = expenseRepository.findByStatus(ExpenseStatus.PENDING, pageable);
+        return PageResponse.from(page.map(expenseMapper::toResponse));
+    }
+
+    /**
      * One expense by id.
      *   - It doesn't exist                         → ResourceNotFoundException → 404
      *   - An employee opens someone else's expense → AccessDeniedException → 403 (D4)

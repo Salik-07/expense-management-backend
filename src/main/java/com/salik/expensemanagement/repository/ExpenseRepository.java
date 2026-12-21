@@ -44,6 +44,12 @@ public interface ExpenseRepository extends MongoRepository<Expense, String> {
     List<Expense> findByStatusOrderByCreatedAtAsc(ExpenseStatus status);
 
     /**
+     * Pending queue, one page at a time. The Pageable carries the sort order (oldest first by default,
+     * set in ExpenseController). Uses the status_created index.
+     */
+    Page<Expense> findByStatus(ExpenseStatus status, Pageable pageable);
+
+    /**
      * Monthly report: expenses spent in [from, to), i.e. from is included and to is excluded.
      * Example for December 2026: from = 2026-12-01T00:00:00Z, to = 2027-01-01T00:00:00Z.
      * Not "Between": an end of 23:59:59 would miss anything in the last second of the month.
