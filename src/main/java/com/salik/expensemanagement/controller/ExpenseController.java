@@ -1,10 +1,13 @@
 package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.ExpenseFilter;
 import com.salik.expensemanagement.dto.request.RejectExpenseRequest;
 import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
+import com.salik.expensemanagement.model.ExpenseCategory;
+import com.salik.expensemanagement.model.ExpenseStatus;
 import com.salik.expensemanagement.security.CustomUserDetails;
 import com.salik.expensemanagement.service.ExpenseService;
 import jakarta.validation.Valid;
@@ -21,10 +24,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.math.BigDecimal;
 import java.net.URI;
+import java.time.Instant;
 
 /**
  * Expense endpoints. Who may call each one is decided by the URL rules in SecurityConfig
@@ -58,6 +64,30 @@ public class ExpenseController {
                 .buildAndExpand(created.id())
                 .toUri();
         return ResponseEntity.created(location).body(created);
+    }
+
+    /**
+     * GET /api/expenses?status=APPROVED&category=TRAVEL&from=2026-12-01T00:00:00Z&to=2026-12-31T23:59:59Z
+     *                  &minAmount=1000&maxAmount=10000&page=0&size=20
+     * → 200 with one page of the expenses that match every filter that is given. Every filter is optional.
+     * Any logged-in role may call it; employees only get their own expenses (ExpenseService).
+     *
+     * Spring turns each text value into its Java type: "APPROVED" → ExpenseStatus,
+     * "2026-12-01T00:00:00Z" → Instant, "1000" → BigDecimal.
+     * No ?sort → newest expenseDate first (when the money was spent).
+     */
+    @GetMapping
+    public PageResponse<ExpenseResponse> search(
+            @RequestParam(required = false) ExpenseStatus status,
+            @RequestParam(required = false) ExpenseCategory category,
+            @RequestParam(required = false) Instant from,
+            @RequestParam(required = false) Instant to,
+            @RequestParam(required = false) BigDecimal minAmount,
+            @RequestParam(required = false) BigDecimal maxAmount,
+            @AuthenticationPrincipal CustomUserDetails user,
+            @SortDefault(sort = "expenseDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        ExpenseFilter filter = new ExpenseFilter(status, category, from, to, minAmount, maxAmount);
+        return expenseService.search(filter, user, pageable);
     }
 
     /**

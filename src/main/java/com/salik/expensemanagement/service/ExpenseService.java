@@ -1,6 +1,7 @@
 package com.salik.expensemanagement.service;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.ExpenseFilter;
 import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
@@ -65,7 +66,7 @@ public class ExpenseService {
     }
 
     /**
-     * The review queue for managers and admins: every PENDING expense from every employee (D7: no teams),
+     * The review queue for managers and admins: every PENDING expense from every employee,
      * one page at a time, oldest first by default.
      */
     public PageResponse<ExpenseResponse> getPendingExpenses(Pageable pageable) {
@@ -74,10 +75,21 @@ public class ExpenseService {
     }
 
     /**
+     * Search with optional filters (GET /api/expenses?status=...&category=...), one page at a time.
+     * Employees only ever see their own expenses, whatever filters they send; managers and admins
+     * search everyone's.
+     */
+    public PageResponse<ExpenseResponse> search(ExpenseFilter filter, CustomUserDetails user, Pageable pageable) {
+        String submittedBy = isReviewer(user) ? null : user.getId(); // null = no owner condition
+        Page<Expense> page = expenseRepository.search(filter, submittedBy, pageable);
+        return PageResponse.from(page.map(expenseMapper::toResponse));
+    }
+
+    /**
      * One expense by id.
      *   - It doesn't exist                         → ResourceNotFoundException → 404
      *   - An employee opens someone else's expense → AccessDeniedException → 403 (D4)
-     *   - Managers and admins may open any expense (D7: no teams)
+     *   - Managers and admins may open any expense
      */
     public ExpenseResponse getById(String id, CustomUserDetails user) {
         Expense expense = findExpense(id);
@@ -200,9 +212,7 @@ public class ExpenseService {
 
     /** The owner may view their expense; managers and admins may view any expense. */
     private void ensureCanView(Expense expense, CustomUserDetails user) {
-        boolean isReviewer = user.getRole() == Role.MANAGER || user.getRole() == Role.ADMIN;
-
-        if (!isOwner(expense, user) && !isReviewer) {
+        if (!isOwner(expense, user) && !isReviewer(user)) {
             log.warn("Expense access denied. expenseId={}, userId={}", expense.getId(), user.getId());
             throw new AccessDeniedException("Not the owner of this expense");
         }
@@ -242,6 +252,11 @@ public class ExpenseService {
     private static void markReviewed(Expense expense, CustomUserDetails reviewer) {
         expense.setReviewedBy(reviewer.getId());
         expense.setReviewedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
+    }
+
+    /** Managers and admins review expenses, and may see everyone's. */
+    private static boolean isReviewer(CustomUserDetails user) {
+        return user.getRole() == Role.MANAGER || user.getRole() == Role.ADMIN;
     }
 
     private static boolean isOwner(Expense expense, CustomUserDetails user) {

@@ -14,8 +14,10 @@ import java.util.List;
  * Reads and writes expenses in MongoDB.
  * Like UserRepository, Spring Data generates every method from its name.
  * Only services use this; controllers never touch repositories.
+ *
+ * It also extends ExpenseRepositoryCustom, which adds the hand-written search (see ExpenseRepositoryCustomImpl).
  */
-public interface ExpenseRepository extends MongoRepository<Expense, String> {
+public interface ExpenseRepository extends MongoRepository<Expense, String>, ExpenseRepositoryCustom {
 
     // --- Required by the brief ---
 
