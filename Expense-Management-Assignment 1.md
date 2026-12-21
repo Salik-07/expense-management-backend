@@ -12,7 +12,7 @@ The system should support:
 - ~~JWT-based authentication~~
 - ~~Role-based authorization~~
 - ~~Expense submission~~
-- Expense approval and rejection
+- ~~Expense approval and rejection~~
 - Expense searching and filtering
 - Monthly expense summaries
 - Background report generation
@@ -40,8 +40,8 @@ Managers can:
 
 - ~~Log in~~
 - View expenses submitted by employees
-- Approve expenses
-- Reject expenses
+- ~~Approve expenses~~
+- ~~Reject expenses~~
 - View expense summaries
 
 ### Admin
@@ -363,37 +363,37 @@ PATCH /api/expenses/{id}/cancel
 
 ~~Only pending expenses can be cancelled.~~
 
-### Get Pending Expenses
+### ~~Get Pending Expenses~~
 
 ```text
 GET /api/expenses/pending
 ```
 
-Only managers and admins can access this endpoint.
+~~Only managers and admins can access this endpoint.~~
 
-### Approve an Expense
+### ~~Approve an Expense~~
 
 ```text
 PATCH /api/expenses/{id}/approve
 ```
 
-Only managers and admins can approve expenses.
+~~Only managers and admins can approve expenses.~~
 
-The system should update:
+~~The system should update:~~
 
-- Status to `APPROVED`
-- `reviewedBy`
-- `reviewedAt` using `Instant.now()`
+- ~~Status to `APPROVED`~~
+- ~~`reviewedBy`~~
+- ~~`reviewedAt` using `Instant.now()`~~
 
-### Reject an Expense
+### ~~Reject an Expense~~
 
 ```text
 PATCH /api/expenses/{id}/reject
 ```
 
-Only managers and admins can reject expenses.
+~~Only managers and admins can reject expenses.~~
 
-Request body:
+~~Request body:~~
 
 ```json
 {
@@ -401,7 +401,7 @@ Request body:
 }
 ```
 
-The rejection reason must be stored in the expense record.
+~~The rejection reason must be stored in the expense record.~~
 
 ---
 
@@ -589,7 +589,7 @@ Add logging for:
 - ~~User registration~~
 - ~~Login attempts~~
 - ~~Expense creation~~
-- Expense approval and rejection
+- ~~Expense approval and rejection~~
 - ~~Validation failures~~
 - ~~Unexpected exceptions~~
 
@@ -659,8 +659,8 @@ Write unit tests using JUnit and Mockito for:
 - ~~Invalid login~~
 - Expense creation
 - ~~Expense not found~~
-- Expense approval
-- Expense rejection
+- ~~Expense approval~~
+- ~~Expense rejection~~
 - ~~Invalid status transition~~
 - ~~Unauthorized access~~
 - Monthly expense calculation

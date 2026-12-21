@@ -150,13 +150,13 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: invalid status transition, non-owner update → 403~~
 - ~~Manual check: update and cancel a pending expense → 200; update or cancel a cancelled one → 409; another employee's → 403~~
 
-### [ ] Step 3.3: Review (approve / reject)
-- `GET /api/expenses/pending` (paginated, oldest first)
-- `PATCH /api/expenses/{id}/approve`, `PATCH /api/expenses/{id}/reject` (reason required): set reviewedBy, reviewedAt; no self-approval
-- Concurrent review → 409 (`OptimisticLockingFailureException`)
-- Logging for approval and rejection
-- Tests: approval, rejection, approve twice → 409, employee approves → 403
-- Manual check: pending queue oldest first; approve → reviewedBy/reviewedAt set; approve again → 409; reject without a reason → 400; employee approves → 403; manager approves own expense → 403
+### [x] ~~Step 3.3: Review (approve / reject)~~
+- ~~`GET /api/expenses/pending` (paginated, oldest first)~~
+- ~~`PATCH /api/expenses/{id}/approve`, `PATCH /api/expenses/{id}/reject` (reason required): set reviewedBy, reviewedAt; no self-approval~~
+- ~~Concurrent review → 409 (`OptimisticLockingFailureException`)~~
+- ~~Logging for approval and rejection~~
+- ~~Tests: approval, rejection, approve twice → 409, employee approves → 403~~
+- ~~Manual check: pending queue oldest first; approve → reviewedBy/reviewedAt set; approve again → 409; reject without a reason → 400; employee approves → 403; manager approves own expense → 403~~
 
 ### [ ] Step 3.4: Request More Information (D5)
 - Add `NEEDS_INFO` to `ExpenseStatus`
