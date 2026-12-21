@@ -14,6 +14,7 @@ import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -93,5 +94,15 @@ public class ExpenseController {
                                   @Valid @RequestBody UpdateExpenseRequest request,
                                   @AuthenticationPrincipal CustomUserDetails user) {
         return expenseService.update(id, request, user);
+    }
+
+    /**
+     * PATCH /api/expenses/{id}/cancel → 200 with the expense, now CANCELLED. EMPLOYEE only (SecurityConfig).
+     * No body needed. Unknown id → 404; not the owner → 403; not PENDING any more → 409.
+     * PATCH, not PUT: it changes one thing (the status), it doesn't replace the expense.
+     */
+    @PatchMapping("/{id}/cancel")
+    public ExpenseResponse cancel(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
+        return expenseService.cancel(id, user);
     }
 }

@@ -94,6 +94,22 @@ public class ExpenseService {
         return expenseMapper.toResponse(saved);
     }
 
+    /**
+     * The owner withdraws an expense that hasn't been reviewed yet: PENDING → CANCELLED.
+     * Same checks, in the same order, as update: 404, then not the owner → 403, then not PENDING → 409.
+     * The expense is kept (not deleted), so its history stays visible.
+     */
+    public ExpenseResponse cancel(String id, CustomUserDetails user) {
+        Expense expense = findExpense(id);
+        ensureOwner(expense, user);
+        ensurePending(expense, "cancel");
+
+        expense.setStatus(ExpenseStatus.CANCELLED);
+        Expense saved = expenseRepository.save(expense);
+        log.info("Expense cancelled. expenseId={}, userId={}", saved.getId(), user.getId());
+        return expenseMapper.toResponse(saved);
+    }
+
     // ---------- shared rules ----------
 
     private Expense findExpense(String id) {
