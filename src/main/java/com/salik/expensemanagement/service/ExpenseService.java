@@ -125,7 +125,39 @@ public class ExpenseService {
      *   1. It doesn't exist                       → 404
      *   2. It is the reviewer's own expense       → 403 (D8: nobody approves their own spending)
      *   3. It isn't PENDING any more              → 409, e.g. "Cannot approve an expense with status APPROVED"
+     *   4. Another reviewer saved it first        → 409 (D11), see below
      * Employees never get here: the URL rule in SecurityConfig refuses them first (403).
+     *
+     * Two managers at the same moment (step 4) is handled in three places:
+     *
+     * 1. The marker: the version field in Expense, marked with @Version.
+     *    It tells Spring Data to check the version on every save.
+     *
+     * 2. Where the error is thrown: the expenseRepository.save(expense) line below (and the same line in reject).
+     *    Think of version as a counter on the expense that goes up by 1 every time it's saved.
+     *    When a manager saves, Spring asks: "Is the counter still the number I saw when I read it?"
+     *      - Yes → save it and add 1 to the counter.
+     *      - No  → someone else saved it in the meantime, so refuse: save() throws
+     *              OptimisticLockingFailureException → 409.
+     *
+     *    Example: Sara and Bob open the same expense at the same moment.
+     *
+     *      Time  Sara                                Bob                                    Counter in MongoDB
+     *      1     reads the expense, sees counter 0   reads the expense, sees counter 0      0
+     *      2     clicks Approve.                                                            1
+     *            Counter is still 0? Yes → saved
+     *      3                                         clicks Reject.                         1
+     *                                                Counter is still 0? No, it's 1 → refused
+     *      4     gets 200                            gets 409 "changed by someone else"
+     *
+     *    Without the counter, Bob's reject would simply replace Sara's approval, and nobody would notice.
+     *
+     *    The "is the counter still 0?" question happens inside expenseRepository.save(). Spring Data asks it
+     *    for us because the field has @Version, so we didn't write that check ourselves.
+     *
+     * 3. Where it becomes a 409: handleConcurrentUpdate in GlobalExceptionHandler catches
+     *    OptimisticLockingFailureException, logs a warning and answers
+     *    409 "This record was changed by someone else. Reload it and try again".
      */
     public ExpenseResponse approve(String id, CustomUserDetails reviewer) {
         Expense expense = findExpense(id);
@@ -140,7 +172,8 @@ public class ExpenseService {
 
     /**
      * A manager or admin rejects an expense: PENDING → REJECTED, with the reason, the reviewer and the time.
-     * Same checks, in the same order, as approve. A blank reason never gets here: it is refused with 400
+     * Same checks, in the same order, as approve (including the 409 when another reviewer saved it first).
+     * A blank reason never gets here: it is refused with 400
      * by the validation on RejectExpenseRequest.
      */
     public ExpenseResponse reject(String id, String reason, CustomUserDetails reviewer) {
