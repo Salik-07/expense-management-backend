@@ -119,6 +119,42 @@ public class ExpenseService {
         return expenseMapper.toResponse(saved);
     }
 
+    /**
+     * A manager or admin approves an expense: PENDING → APPROVED, and records who reviewed it and when.
+     * Checked in this order:
+     *   1. It doesn't exist                       → 404
+     *   2. It is the reviewer's own expense       → 403 (D8: nobody approves their own spending)
+     *   3. It isn't PENDING any more              → 409, e.g. "Cannot approve an expense with status APPROVED"
+     * Employees never get here: the URL rule in SecurityConfig refuses them first (403).
+     */
+    public ExpenseResponse approve(String id, CustomUserDetails reviewer) {
+        Expense expense = findExpense(id);
+        ensureNotOwnExpense(expense, reviewer);
+        ensurePending(expense, "approve");
+
+        expense.setStatus(ExpenseStatus.APPROVED);
+        markReviewed(expense, reviewer);
+        Expense saved = expenseRepository.save(expense);
+        return expenseMapper.toResponse(saved);
+    }
+
+    /**
+     * A manager or admin rejects an expense: PENDING → REJECTED, with the reason, the reviewer and the time.
+     * Same checks, in the same order, as approve. A blank reason never gets here: it is refused with 400
+     * by the validation on RejectExpenseRequest.
+     */
+    public ExpenseResponse reject(String id, String reason, CustomUserDetails reviewer) {
+        Expense expense = findExpense(id);
+        ensureNotOwnExpense(expense, reviewer);
+        ensurePending(expense, "reject");
+
+        expense.setStatus(ExpenseStatus.REJECTED);
+        expense.setRejectionReason(reason);
+        markReviewed(expense, reviewer);
+        Expense saved = expenseRepository.save(expense);
+        return expenseMapper.toResponse(saved);
+    }
+
     // ---------- shared rules ----------
 
     private Expense findExpense(String id) {
@@ -145,14 +181,30 @@ public class ExpenseService {
     }
 
     /**
-     * The one "PENDING only" rule, shared by every action that needs it (update, cancel, and later
-     * approve and reject) → otherwise 409, e.g. "Cannot update an expense with status APPROVED".
+     * The one "PENDING only" rule, shared by every action that needs it (update, cancel, approve
+     * and reject) → otherwise 409, e.g. "Cannot update an expense with status APPROVED".
      */
     private void ensurePending(Expense expense, String action) {
         if (expense.getStatus() != ExpenseStatus.PENDING) {
             throw new InvalidStatusTransitionException(
                     "Cannot " + action + " an expense with status " + expense.getStatus());
         }
+    }
+
+    /**
+     * No self-review (D8). Only employees can submit expenses, but a user's role can change later
+     * (e.g. an employee is promoted to manager), so a reviewer may still find their own expense in the queue.
+     */
+    private void ensureNotOwnExpense(Expense expense, CustomUserDetails reviewer) {
+        if (isOwner(expense, reviewer)) {
+            throw new AccessDeniedException("You cannot review your own expense");
+        }
+    }
+
+    /** Stamps who reviewed the expense and when (milliseconds only, like createdAt). */
+    private static void markReviewed(Expense expense, CustomUserDetails reviewer) {
+        expense.setReviewedBy(reviewer.getId());
+        expense.setReviewedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
     }
 
     private static boolean isOwner(Expense expense, CustomUserDetails user) {

@@ -1,6 +1,7 @@
 package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.RejectExpenseRequest;
 import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
@@ -117,5 +118,26 @@ public class ExpenseController {
     @PatchMapping("/{id}/cancel")
     public ExpenseResponse cancel(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
         return expenseService.cancel(id, user);
+    }
+
+    /**
+     * PATCH /api/expenses/{id}/approve → 200 with the expense, now APPROVED. MANAGER and ADMIN only (SecurityConfig).
+     * No body needed. Unknown id → 404; the reviewer's own expense → 403; not PENDING any more → 409.
+     */
+    @PatchMapping("/{id}/approve")
+    public ExpenseResponse approve(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
+        return expenseService.approve(id, user);
+    }
+
+    /**
+     * PATCH /api/expenses/{id}/reject with { "reason": "Receipt is missing" } → 200 with the expense, now REJECTED.
+     * MANAGER and ADMIN only (SecurityConfig).
+     * Missing or blank reason → 400; unknown id → 404; the reviewer's own expense → 403; not PENDING any more → 409.
+     */
+    @PatchMapping("/{id}/reject")
+    public ExpenseResponse reject(@PathVariable String id,
+                                  @Valid @RequestBody RejectExpenseRequest request,
+                                  @AuthenticationPrincipal CustomUserDetails user) {
+        return expenseService.reject(id, request.reason(), user);
     }
 }
