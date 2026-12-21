@@ -1,9 +1,11 @@
 package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.ExpenseFilter;
 import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
+import com.salik.expensemanagement.exception.InvalidDateRangeException;
 import com.salik.expensemanagement.exception.InvalidStatusTransitionException;
 import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.model.ExpenseCategory;
@@ -353,6 +355,90 @@ class ExpenseControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verify(expenseService, never()).cancel(any(), any());
+    }
+
+    // ---------- GET /api/expenses (search) ----------
+
+    @Test
+    void search_noParameters_passesAnEmptyFilterAndNewestExpenseDateFirst() throws Exception {
+        when(expenseService.search(any(ExpenseFilter.class), any(CustomUserDetails.class), any(Pageable.class)))
+                .thenReturn(new PageResponse<>(List.of(expenseResponse("e1", "ali-id")), 0, 20, 1, 1));
+
+        mockMvc.perform(get("/api/expenses").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value("e1"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        ArgumentCaptor<ExpenseFilter> filter = ArgumentCaptor.forClass(ExpenseFilter.class);
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(expenseService).search(filter.capture(), any(CustomUserDetails.class), pageable.capture());
+        assertThat(filter.getValue()).isEqualTo(new ExpenseFilter(null, null, null, null, null, null));
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(20);
+        assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "expenseDate"));
+    }
+
+    @Test
+    void search_everyParameter_isConvertedIntoTheFilter() throws Exception {
+        when(expenseService.search(any(ExpenseFilter.class), any(CustomUserDetails.class), any(Pageable.class)))
+                .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
+
+        mockMvc.perform(get("/api/expenses").header("Authorization", "Bearer " + SARA_TOKEN)
+                        .param("status", "APPROVED").param("category", "TRAVEL")
+                        .param("from", "2026-12-01T00:00:00Z").param("to", "2026-12-31T23:59:59Z")
+                        .param("minAmount", "1000").param("maxAmount", "10000.50"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<ExpenseFilter> filter = ArgumentCaptor.forClass(ExpenseFilter.class);
+        verify(expenseService).search(filter.capture(), any(CustomUserDetails.class), any(Pageable.class));
+        assertThat(filter.getValue()).isEqualTo(new ExpenseFilter(ExpenseStatus.APPROVED, ExpenseCategory.TRAVEL,
+                Instant.parse("2026-12-01T00:00:00Z"), Instant.parse("2026-12-31T23:59:59Z"),
+                new BigDecimal("1000"), new BigDecimal("10000.50")));
+    }
+
+    @Test
+    void search_asEmployee_isAllowedAndPassesTheEmployee() throws Exception {
+        when(expenseService.search(any(ExpenseFilter.class), any(CustomUserDetails.class), any(Pageable.class)))
+                .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
+
+        mockMvc.perform(get("/api/expenses").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isOk());
+
+        // The service limits employees to their own expenses (tested in ExpenseServiceTest)
+        ArgumentCaptor<CustomUserDetails> user = ArgumentCaptor.forClass(CustomUserDetails.class);
+        verify(expenseService).search(any(ExpenseFilter.class), user.capture(), any(Pageable.class));
+        assertThat(user.getValue().getId()).isEqualTo("ali-id");
+    }
+
+    @Test
+    void search_badValues_return400SayingWhatIsExpectedAndSkipService() throws Exception {
+        mockMvc.perform(get("/api/expenses?status=DONE").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("Must be one of: PENDING, APPROVED, REJECTED, CANCELLED"));
+        mockMvc.perform(get("/api/expenses?from=yesterday").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.from").value("Must be a UTC date-time, e.g. 2026-12-08T09:30:00Z"));
+        mockMvc.perform(get("/api/expenses?minAmount=abc").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.minAmount").value("Must be a number, e.g. 2500.00"));
+
+        verify(expenseService, never()).search(any(), any(), any());
+    }
+
+    @Test
+    void search_invalidRange_returns400() throws Exception {
+        when(expenseService.search(any(ExpenseFilter.class), any(CustomUserDetails.class), any(Pageable.class)))
+                .thenThrow(new InvalidDateRangeException("'from' must be before or equal to 'to'"));
+
+        mockMvc.perform(get("/api/expenses?from=2026-12-31T00:00:00Z&to=2026-12-01T00:00:00Z")
+                        .header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("'from' must be before or equal to 'to'"));
+    }
+
+    @Test
+    void search_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/expenses"))
+                .andExpect(status().isUnauthorized());
     }
 
     // ---------- GET /api/expenses/pending ----------

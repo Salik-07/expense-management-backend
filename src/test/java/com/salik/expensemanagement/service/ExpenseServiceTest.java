@@ -1,9 +1,11 @@
 package com.salik.expensemanagement.service;
 
 import com.salik.expensemanagement.dto.request.CreateExpenseRequest;
+import com.salik.expensemanagement.dto.request.ExpenseFilter;
 import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
+import com.salik.expensemanagement.exception.InvalidDateRangeException;
 import com.salik.expensemanagement.exception.InvalidStatusTransitionException;
 import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.mapper.ExpenseMapper;
@@ -37,6 +39,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -385,6 +389,65 @@ class ExpenseServiceTest {
         assertThatThrownBy(() -> expenseService.reject("e1", "Not needed", SARA))
                 .isInstanceOf(AccessDeniedException.class);
         verify(expenseRepository, never()).save(any());
+    }
+
+    // ---------- search ----------
+
+    private static final Pageable SEARCH_PAGE = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "expenseDate"));
+    private static final ExpenseFilter TRAVEL = new ExpenseFilter(null, ExpenseCategory.TRAVEL, null, null, null, null);
+
+    @Test
+    void search_employee_onlySearchesTheirOwnExpenses() {
+        when(expenseRepository.search(TRAVEL, "ali-id", SEARCH_PAGE))
+                .thenReturn(new PageImpl<>(List.of(expense("e1", "ali-id")), SEARCH_PAGE, 1));
+
+        PageResponse<ExpenseResponse> page = expenseService.search(TRAVEL, ALI, SEARCH_PAGE);
+
+        assertThat(page.content()).extracting(ExpenseResponse::id).containsExactly("e1");
+        verify(expenseRepository).search(TRAVEL, "ali-id", SEARCH_PAGE); // the owner condition is always added
+    }
+
+    @Test
+    void search_managerOrAdmin_searchesEveryonesExpenses() {
+        when(expenseRepository.search(eq(TRAVEL), isNull(), eq(SEARCH_PAGE)))
+                .thenReturn(new PageImpl<>(List.of(expense("e1", "ali-id"), expense("e2", "bob-id")), SEARCH_PAGE, 2));
+
+        assertThat(expenseService.search(TRAVEL, SARA, SEARCH_PAGE).totalElements()).isEqualTo(2);
+        assertThat(expenseService.search(TRAVEL, ADMIN, SEARCH_PAGE).totalElements()).isEqualTo(2);
+    }
+
+    @Test
+    void search_fromAfterTo_throwsInvalidRangeAndSkipsTheQuery() {
+        ExpenseFilter filter = new ExpenseFilter(null, null, Instant.parse("2026-12-31T00:00:00Z"),
+                Instant.parse("2026-12-01T00:00:00Z"), null, null);
+
+        assertThatThrownBy(() -> expenseService.search(filter, SARA, SEARCH_PAGE))
+                .isInstanceOf(InvalidDateRangeException.class) // → 400
+                .hasMessage("'from' must be before or equal to 'to'");
+        verify(expenseRepository, never()).search(any(), any(), any());
+    }
+
+    @Test
+    void search_minAmountAboveMaxAmount_throwsInvalidRangeAndSkipsTheQuery() {
+        ExpenseFilter filter = new ExpenseFilter(null, null, null, null, new BigDecimal("5000"), new BigDecimal("1000"));
+
+        assertThatThrownBy(() -> expenseService.search(filter, SARA, SEARCH_PAGE))
+                .isInstanceOf(InvalidDateRangeException.class)
+                .hasMessage("'minAmount' must be less than or equal to 'maxAmount'");
+        verify(expenseRepository, never()).search(any(), any(), any());
+    }
+
+    @Test
+    void search_equalEndsOrOnlyOneEnd_areAllowed() {
+        when(expenseRepository.search(any(), isNull(), eq(SEARCH_PAGE)))
+                .thenReturn(new PageImpl<>(List.of(), SEARCH_PAGE, 0));
+        Instant moment = Instant.parse("2026-12-01T00:00:00Z");
+
+        // from = to, minAmount = maxAmount (1000 and 1000.00 are the same amount)
+        expenseService.search(new ExpenseFilter(null, null, moment, moment,
+                new BigDecimal("1000"), new BigDecimal("1000.00")), SARA, SEARCH_PAGE);
+        // only one end of each range
+        expenseService.search(new ExpenseFilter(null, null, moment, null, null, new BigDecimal("1")), SARA, SEARCH_PAGE);
     }
 
     // ---------- helpers ----------
