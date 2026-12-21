@@ -42,11 +42,11 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 | D2 | Creating managers/admins | Only an ADMIN can, via `POST /api/admin/users`. The first admin is seeded at start-up (dev profile). |
 | D3 | Invalid status change (e.g. approve an APPROVED expense) | `409 CONFLICT` everywhere |
 | D4 | Employee opens someone else's expense | `403 FORBIDDEN` |
-| D5 | "Request More Information" | In scope (shown in the brief's flow, details are ours). New status `NEEDS_INFO`. Manager/admin calls `PATCH /api/expenses/{id}/request-info` with a message: `PENDING → NEEDS_INFO`. The owner updates the expense (or uploads a receipt, then updates) and it goes back to `PENDING` for review. The owner may also cancel it. Approve/reject only work on `PENDING`. |
-| D6 | "Expense deleted → 204" | Admin-only `DELETE /api/expenses/{id}` |
+| D5 | "Request More Information" | Optional, Step 7.2. The brief only shows it as one box in its "Suggested API Flow" diagram; its status list and required APIs don't include it, so the details are ours. New status `NEEDS_INFO`. Manager/admin calls `PATCH /api/expenses/{id}/request-info` with a message: `PENDING → NEEDS_INFO`. The owner updates the expense (or uploads a receipt, then updates) and it goes back to `PENDING` for review. The owner may also cancel it. Approve/reject only work on `PENDING`. |
+| D6 | "Expense deleted → 204" | Admin-only `DELETE /api/expenses/{id}`. Optional, Step 7.4: the brief lists the 204 status code but defines no delete endpoint. |
 | D7 | Which expenses a manager may review | Any employee's (no teams). Listed as a known limitation. |
 | D8 | Self-approval | Not allowed → `403` |
-| D9 | Monthly report | Grouped by `expenseDate`, CANCELLED excluded, UTC month as `[1st 00:00, next 1st 00:00)`. `NEEDS_INFO` counts toward `pendingAmount` (still awaiting a decision), so approved + rejected + pending = total. |
+| D9 | Monthly report | Grouped by `expenseDate`, CANCELLED excluded, UTC month as `[1st 00:00, next 1st 00:00)`. If Step 7.2 is done, `NEEDS_INFO` counts toward `pendingAmount` (still awaiting a decision), so approved + rejected + pending = total. |
 | D10 | Getting the async report result | `report_jobs` collection: `POST …/generate` returns `202` + job id, `GET /api/reports/jobs/{id}` polls |
 | D11 | Two managers review at once | `@Version` optimistic locking → `409` |
 | D12 | Emails | Trimmed and lower-cased before saving and before lookup |
@@ -55,7 +55,7 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 | D15 | Pagination | List endpoints take `?page=0&size=20&sort=field,dir` (Spring `Pageable`). Response: `{content, page, size, totalElements, totalPages}`. Default size 20, max 100. |
 | D16 | Logout & refresh tokens | Login also returns a refresh token, stored hashed in a `refresh_tokens` collection. `POST /api/auth/refresh` swaps it for a new access + refresh token (rotation). `POST /api/auth/logout` revokes the refresh token and blocks the current access token until it expires (its id is kept in a `revoked_tokens` collection that MongoDB cleans up automatically). |
 | D17 | Swagger UI (optional) | springdoc-openapi at `/swagger-ui.html`, with an "Authorize" button for the Bearer token. Complements the Postman collection. Optional: done at the end only if time allows (Step 7.1). |
-| D18 | Receipt uploads | One receipt per expense, stored in MongoDB GridFS (no extra storage service). PDF/JPEG/PNG, max 5 MB. The owner uploads while the expense is PENDING; owner, managers and admins can download. |
+| D18 | Receipt uploads | One receipt per expense, stored in MongoDB GridFS (no extra storage service). PDF/JPEG/PNG, max 5 MB. The owner uploads while the expense is PENDING; owner, managers and admins can download. Optional, Step 7.3. |
 | D19 | Out of scope | Testcontainers. Tests use JUnit + Mockito and need no running database. |
 
 ---
@@ -158,29 +158,6 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: approval, rejection, approve twice → 409, employee approves → 403~~
 - ~~Manual check: pending queue oldest first; approve → reviewedBy/reviewedAt set; approve again → 409; reject without a reason → 400; employee approves → 403; manager approves own expense → 403~~
 
-### [ ] Step 3.4: Request More Information (D5)
-- Add `NEEDS_INFO` to `ExpenseStatus`
-- Expense gets `infoRequestMessage`, `infoRequestedBy`, `infoRequestedAt` (`Instant`)
-- `PATCH /api/expenses/{id}/request-info` (MANAGER/ADMIN, message required): `PENDING → NEEDS_INFO`; no requesting info on your own expense
-- Owner `PUT` is allowed in `NEEDS_INFO` and moves it back to `PENDING`; owner cancel is allowed in `NEEDS_INFO`
-- Replace the single "PENDING only" check with one clear transition rule per action, so all status rules stay in one place
-- Logging for info requests and resubmissions
-- Tests: request info, resubmit → PENDING, approve while NEEDS_INFO → 409, employee requests info → 403
-- Manual check: request info → NEEDS_INFO with the message; approve it → 409; owner updates → back to PENDING
-
-### [ ] Step 3.5: Receipt uploads
-- Expense gets receipt fields (GridFS file id, file name, content type)
-- `POST /api/expenses/{id}/receipt` (multipart): owner only, while PENDING or NEEDS_INFO, PDF/JPEG/PNG, max 5 MB; replacing a receipt deletes the old file
-- `GET /api/expenses/{id}/receipt`: download (owner, manager, admin); no receipt → 404
-- Upload size limits in `application.properties`; too large / wrong type → 400
-- Tests: upload success, wrong type, non-owner → 403, approved expense → 409
-- Manual check: upload a PDF → visible in DataGrip (`fs.files`); download it back intact; `.txt` or a file over 5 MB → 400
-
-### [ ] Step 3.6: Admin delete
-- `DELETE /api/expenses/{id}` → 204 (ADMIN only), also deletes its receipt file
-- Tests: 204, 404
-- Manual check: admin delete → 204 and the receipt file is gone too; delete again → 404; manager delete → 403
-
 ---
 
 ## Phase 4: Search and reports
@@ -255,6 +232,29 @@ Not required by the brief. Done after Phase 6, or skipped. The brief's "API endp
 - Short descriptions on the existing endpoints
 - Manual check: open `http://localhost:8080/swagger-ui.html`, log in, click Authorize, call a protected endpoint from the page
 
+### [ ] Step 7.2: Request More Information (D5)
+- Add `NEEDS_INFO` to `ExpenseStatus`
+- Expense gets `infoRequestMessage`, `infoRequestedBy`, `infoRequestedAt` (`Instant`)
+- `PATCH /api/expenses/{id}/request-info` (MANAGER/ADMIN, message required): `PENDING → NEEDS_INFO`; no requesting info on your own expense
+- Owner `PUT` is allowed in `NEEDS_INFO` and moves it back to `PENDING`; owner cancel is allowed in `NEEDS_INFO`
+- Replace the single "PENDING only" check with one clear transition rule per action, so all status rules stay in one place
+- Logging for info requests and resubmissions
+- Tests: request info, resubmit → PENDING, approve while NEEDS_INFO → 409, employee requests info → 403
+- Manual check: request info → NEEDS_INFO with the message; approve it → 409; owner updates → back to PENDING
+
+### [ ] Step 7.3: Receipt uploads (D18)
+- Expense gets receipt fields (GridFS file id, file name, content type)
+- `POST /api/expenses/{id}/receipt` (multipart): owner only, while PENDING (or NEEDS_INFO, if Step 7.2 is done), PDF/JPEG/PNG, max 5 MB; replacing a receipt deletes the old file
+- `GET /api/expenses/{id}/receipt`: download (owner, manager, admin); no receipt → 404
+- Upload size limits in `application.properties`; too large / wrong type → 400
+- Tests: upload success, wrong type, non-owner → 403, approved expense → 409
+- Manual check: upload a PDF → visible in DataGrip (`fs.files`); download it back intact; `.txt` or a file over 5 MB → 400
+
+### [ ] Step 7.4: Admin delete (D6)
+- `DELETE /api/expenses/{id}` → 204 (ADMIN only); if Step 7.3 is done, it also deletes the expense's receipt file
+- Tests: 204, 404
+- Manual check: admin delete → 204; delete again → 404; manager delete → 403
+
 ---
 
 ## Brief requirement → step
@@ -282,6 +282,7 @@ Extras we decided to add (not required by the brief):
 | Refresh tokens + logout (D16) | 2.6 |
 | Swagger UI (D17), optional | 7.1 |
 | Pagination (D15) | 3.1, 3.3, 4.1, 5.1 |
-| Request More Information (D5) | 3.4 |
-| Receipt uploads (D18) | 3.5 |
+| Request More Information (D5), optional | 7.2 |
+| Receipt uploads (D18), optional | 7.3 |
+| Admin expense delete (D6), optional | 7.4 |
 | User hard delete (D14) | 5.1 |
