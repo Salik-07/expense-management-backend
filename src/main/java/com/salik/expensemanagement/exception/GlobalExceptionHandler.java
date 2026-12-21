@@ -70,13 +70,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(errors);
     }
 
-    /** A URL value has the wrong type, e.g. ?status=DONE (not a status) or ?from=yesterday (not an Instant). */
+    /**
+     * A URL value has the wrong type. Same parameter → message map as validation errors, saying what it should be:
+     *   ?status=DONE      → { "status": "Must be one of: PENDING, APPROVED, REJECTED, CANCELLED" }
+     *   ?from=yesterday   → { "from": "Must be a UTC date-time, e.g. 2026-12-08T09:30:00Z" }
+     *   ?minAmount=abc    → { "minAmount": "Must be a number, e.g. 2500.00" }
+     */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex,
-                                                           HttpServletRequest request) {
-        String message = "Invalid value for parameter '" + ex.getName() + "'";
-        log.warn("Bad request parameter. parameter={}", ex.getName());
-        return build(HttpStatus.BAD_REQUEST, message, request);
+    public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        log.warn("Bad request parameter. parameter={}", ex.getName()); // the name only, never the value
+        return ResponseEntity.badRequest().body(Map.of(ex.getName(), expectedValue(ex.getRequiredType())));
     }
 
     /**
@@ -216,7 +219,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(ErrorResponse.of(status, message, request.getRequestURI()));
     }
 
-    // ---------- Helpers for handleUnreadableBody ----------
+    // ---------- Helpers for handleUnreadableBody (expectedValue is also used by handleTypeMismatch) ----------
 
     /** Spring wraps Jackson's exception; walk down the "caused by" chain to find it. Null if there is none. */
     private static MismatchedInputException findMismatchedInput(Throwable ex) {

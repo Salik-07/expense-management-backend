@@ -67,11 +67,10 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleTypeMismatch_unknownEnumValue_returns400() throws Exception {
+    void handleTypeMismatch_unknownEnumValue_namesTheParameterAndListsTheAllowedValues() throws Exception {
         mockMvc.perform(get("/test/status").param("status", "DONE"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message").value("Invalid value for parameter 'status'"));
+                .andExpect(jsonPath("$.status").value("Must be one of: PENDING, APPROVED, REJECTED, CANCELLED"));
     }
 
     @Test

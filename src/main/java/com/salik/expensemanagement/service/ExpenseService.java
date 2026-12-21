@@ -5,6 +5,7 @@ import com.salik.expensemanagement.dto.request.ExpenseFilter;
 import com.salik.expensemanagement.dto.request.UpdateExpenseRequest;
 import com.salik.expensemanagement.dto.response.ExpenseResponse;
 import com.salik.expensemanagement.dto.response.PageResponse;
+import com.salik.expensemanagement.exception.InvalidDateRangeException;
 import com.salik.expensemanagement.exception.InvalidStatusTransitionException;
 import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.mapper.ExpenseMapper;
@@ -78,8 +79,10 @@ public class ExpenseService {
      * Search with optional filters (GET /api/expenses?status=...&category=...), one page at a time.
      * Employees only ever see their own expenses, whatever filters they send; managers and admins
      * search everyone's.
+     * A range that can never match (from after to, minAmount above maxAmount) → 400, not an empty page.
      */
     public PageResponse<ExpenseResponse> search(ExpenseFilter filter, CustomUserDetails user, Pageable pageable) {
+        validateRanges(filter);
         String submittedBy = isReviewer(user) ? null : user.getId(); // null = no owner condition
         Page<Expense> page = expenseRepository.search(filter, submittedBy, pageable);
         return PageResponse.from(page.map(expenseMapper::toResponse));
@@ -208,6 +211,16 @@ public class ExpenseService {
     private Expense findExpense(String id) {
         return expenseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Expense", id));
+    }
+
+    private static void validateRanges(ExpenseFilter filter) {
+        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
+            throw new InvalidDateRangeException("'from' must be before or equal to 'to'");
+        }
+        if (filter.minAmount() != null && filter.maxAmount() != null
+                && filter.minAmount().compareTo(filter.maxAmount()) > 0) {
+            throw new InvalidDateRangeException("'minAmount' must be less than or equal to 'maxAmount'");
+        }
     }
 
     /** The owner may view their expense; managers and admins may view any expense. */
