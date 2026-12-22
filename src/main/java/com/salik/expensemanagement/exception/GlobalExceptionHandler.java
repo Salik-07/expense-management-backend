@@ -4,6 +4,7 @@ import com.salik.expensemanagement.dto.response.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -191,6 +192,16 @@ public class GlobalExceptionHandler {
                                                                HttpServletRequest request) {
         log.warn("Concurrent update rejected on {}", request.getRequestURI());
         return build(HttpStatus.CONFLICT, "This record was changed by someone else. Reload it and try again", request);
+    }
+
+    /**
+     * The report thread pool is full (4 threads busy and 50 reports waiting), so a new report was refused.
+     * 503 SERVICE UNAVAILABLE means "busy right now, try again later"; it is not the client's fault.
+     */
+    @ExceptionHandler(TaskRejectedException.class)
+    public ResponseEntity<ErrorResponse> handleQueueFull(TaskRejectedException ex, HttpServletRequest request) {
+        log.warn("Background task rejected on {}: the queue is full", request.getRequestURI());
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Too many reports are being generated. Try again later", request);
     }
 
     // ---------- Everything else ----------

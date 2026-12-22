@@ -9,6 +9,7 @@ import com.salik.expensemanagement.security.JwtService;
 import com.salik.expensemanagement.security.RestAccessDeniedHandler;
 import com.salik.expensemanagement.security.RestAuthenticationEntryPoint;
 import com.salik.expensemanagement.security.SecurityConfig;
+import com.salik.expensemanagement.service.ReportJobService;
 import com.salik.expensemanagement.service.ReportService;
 import com.salik.expensemanagement.service.RevokedTokenService;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +54,9 @@ class ReportControllerTest {
 
     @MockitoBean
     private ReportService reportService;
+
+    @MockitoBean
+    private ReportJobService reportJobService;
 
     // Needed by SecurityConfig and the JWT filter
     @MockitoBean
