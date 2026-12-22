@@ -170,12 +170,12 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: filters combined, employee scoping, invalid ranges~~
 - ~~Manual check: each filter alone and combined; employee only sees own; `?status=DONE` → 400; `from` after `to` → 400; `minAmount` > `maxAmount` → 400~~
 
-### [ ] Step 4.2: Monthly summary
-- `DateRangeUtil`: year + month → UTC `Instant` range
-- `ExpenseSummaryCalculator`: Java Streams for count, totals, per-status amounts, `groupingBy` category
-- `GET /api/reports/expenses/monthly?year=&month=` (MANAGER/ADMIN), month outside 1–12 → 400
-- Tests: monthly calculation with known numbers, empty month, invalid month
-- Manual check: totals match the seed data by hand (approved + rejected + pending = total); empty month → zeros; `month=13` → 400; employee → 403
+### [x] ~~Step 4.2: Monthly summary~~
+- ~~`DateRangeUtil`: year + month → UTC `Instant` range~~
+- ~~`ExpenseSummaryCalculator`: Java Streams for count, totals, per-status amounts, `groupingBy` category~~
+- ~~`GET /api/reports/expenses/monthly?year=&month=` (MANAGER/ADMIN), month outside 1–12 → 400~~
+- ~~Tests: monthly calculation with known numbers, empty month, invalid month~~
+- ~~Manual check: totals match the seed data by hand (approved + rejected + pending = total); empty month → zeros; `month=13` → 400; employee → 403~~
 
 ### [ ] Step 4.3: Background report (multithreading)
 - `ReportJob` document + `ReportStatus` enum + `ReportJobRepository`

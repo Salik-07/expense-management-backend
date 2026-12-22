@@ -14,7 +14,7 @@ The system should support:
 - ~~Expense submission~~
 - ~~Expense approval and rejection~~
 - ~~Expense searching and filtering~~
-- Monthly expense summaries
+- ~~Monthly expense summaries~~
 - Background report generation
 
 > **Note:** Spring Security and JWT have not been covered in class. JWT authentication and authorization should be completed as a self-learning component of this assignment.
@@ -42,7 +42,7 @@ Managers can:
 - ~~View expenses submitted by employees~~
 - ~~Approve expenses~~
 - ~~Reject expenses~~
-- View expense summaries
+- ~~View expense summaries~~
 
 ### Admin
 
@@ -473,17 +473,17 @@ GET /api/expenses?status=APPROVED&category=TRAVEL
 
 ---
 
-## 9. Monthly Expense Summary
+## ~~9. Monthly Expense Summary~~
 
-### Endpoint
+### ~~Endpoint~~
 
 ```text
 GET /api/reports/expenses/monthly?year=2026&month=12
 ```
 
-The database fields must remain `Instant`. Convert the requested year and month to an UTC `Instant` range when querying MongoDB.
+~~The database fields must remain `Instant`. Convert the requested year and month to an UTC `Instant` range when querying MongoDB.~~
 
-Return a summary such as:
+~~Return a summary such as:~~
 
 ```json
 {
@@ -502,13 +502,13 @@ Return a summary such as:
 }
 ```
 
-Use Java Streams to:
+~~Use Java Streams to:~~
 
-- Group expenses by category
-- Calculate totals
-- Filter by status
-- Count expenses
-- Calculate total amounts
+- ~~Group expenses by category~~
+- ~~Calculate totals~~
+- ~~Filter by status~~
+- ~~Count expenses~~
+- ~~Calculate total amounts~~
 
 ---
 
@@ -663,7 +663,7 @@ Write unit tests using JUnit and Mockito for:
 - ~~Expense rejection~~
 - ~~Invalid status transition~~
 - ~~Unauthorized access~~
-- Monthly expense calculation
+- ~~Monthly expense calculation~~
 
 Test at least:
 
