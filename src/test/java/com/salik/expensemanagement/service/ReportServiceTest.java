@@ -1,0 +1,76 @@
+package com.salik.expensemanagement.service;
+
+import com.salik.expensemanagement.dto.response.MonthlySummaryResponse;
+import com.salik.expensemanagement.model.Expense;
+import com.salik.expensemanagement.model.ExpenseCategory;
+import com.salik.expensemanagement.model.ExpenseStatus;
+import com.salik.expensemanagement.repository.ExpenseRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+/**
+ * Unit tests for ReportService: the repository is a mock, the calculator is the real one.
+ */
+@ExtendWith(MockitoExtension.class)
+class ReportServiceTest {
+
+    @Mock
+    private ExpenseRepository expenseRepository;
+
+    private ReportService reportService;
+
+    @BeforeEach
+    void setUp() {
+        reportService = new ReportService(expenseRepository, new ExpenseSummaryCalculator());
+    }
+
+    @Test
+    void getMonthlySummary_queriesTheUtcMonthAndSummarizesWhatItFinds() {
+        // Only answers for exactly [2026-12-01T00:00Z, 2027-01-01T00:00Z); any other range gets an empty list
+        when(expenseRepository.findByExpenseDateRange(
+                Instant.parse("2026-12-01T00:00:00Z"), Instant.parse("2027-01-01T00:00:00Z")))
+                .thenReturn(List.of(expense("2500", ExpenseStatus.APPROVED), expense("1000", ExpenseStatus.PENDING)));
+
+        MonthlySummaryResponse summary = reportService.getMonthlySummary(2026, 12);
+
+        assertThat(summary.year()).isEqualTo(2026);
+        assertThat(summary.month()).isEqualTo(12);
+        assertThat(summary.totalExpenses()).isEqualTo(2);
+        assertThat(summary.totalAmount()).isEqualTo(new BigDecimal("3500.00"));
+        assertThat(summary.approvedAmount()).isEqualTo(new BigDecimal("2500.00"));
+        assertThat(summary.pendingAmount()).isEqualTo(new BigDecimal("1000.00"));
+    }
+
+    @Test
+    void getMonthlySummary_emptyMonth_returnsZerosNotAnError() {
+        when(expenseRepository.findByExpenseDateRange(
+                Instant.parse("2026-06-01T00:00:00Z"), Instant.parse("2026-07-01T00:00:00Z")))
+                .thenReturn(List.of());
+
+        MonthlySummaryResponse summary = reportService.getMonthlySummary(2026, 6);
+
+        assertThat(summary.totalExpenses()).isZero();
+        assertThat(summary.totalAmount()).isEqualTo(new BigDecimal("0.00"));
+        assertThat(summary.categorySummary()).isEmpty();
+    }
+
+    private static Expense expense(String amount, ExpenseStatus status) {
+        Expense expense = new Expense();
+        expense.setTitle("Expense");
+        expense.setAmount(new BigDecimal(amount));
+        expense.setCategory(ExpenseCategory.TRAVEL);
+        expense.setStatus(status);
+        expense.setExpenseDate(Instant.parse("2026-12-10T10:00:00Z"));
+        return expense;
+    }
+}
