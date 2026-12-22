@@ -15,7 +15,7 @@ import java.time.ZoneOffset;
  *
  * Why "to" is the start of the NEXT month, and excluded:
  *   An end of 2026-12-31T23:59:59Z would miss anything in the last second of the month.
- *   The repository method matches this: findByExpenseDateGreaterThanEqualAndExpenseDateLessThan(from, to).
+ *   The repository method matches this: findByExpenseDateRange(from, to).
  *
  * The month is in UTC, like every date in this app: an expense at 2026-11-30T23:30:00Z belongs to
  * November, even though it is already 1 December in Pakistan (UTC+5).

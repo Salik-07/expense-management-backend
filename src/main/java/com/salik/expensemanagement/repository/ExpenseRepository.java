@@ -6,13 +6,14 @@ import com.salik.expensemanagement.model.ExpenseStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 
 import java.time.Instant;
 import java.util.List;
 
 /**
  * Reads and writes expenses in MongoDB.
- * Like UserRepository, Spring Data generates every method from its name.
+ * Like UserRepository, Spring Data generates the methods from their names (one has a written @Query, see below).
  * Only services use this; controllers never touch repositories.
  *
  * It also extends ExpenseRepositoryCustom, which adds the hand-written search (see ExpenseRepositoryCustomImpl).
@@ -56,6 +57,13 @@ public interface ExpenseRepository extends MongoRepository<Expense, String>, Exp
      * Example for December 2026: from = 2026-12-01T00:00:00Z, to = 2027-01-01T00:00:00Z.
      * Not "Between": an end of 23:59:59 would miss anything in the last second of the month.
      * Uses the expenseDate index.
+     *
+     * Why a written @Query and not a name like findByExpenseDateGreaterThanEqualAndExpenseDateLessThan:
+     * Spring Data builds that name into two separate "expenseDate" conditions, and one MongoDB query
+     * document cannot hold the same field twice, so it fails at runtime. Here both conditions sit
+     * inside one "expenseDate" entry: { expenseDate: { $gte: from, $lt: to } }.
+     * ?0 and ?1 are replaced by the first and second parameter.
      */
-    List<Expense> findByExpenseDateGreaterThanEqualAndExpenseDateLessThan(Instant from, Instant to);
+    @Query("{ 'expenseDate': { '$gte': ?0, '$lt': ?1 } }")
+    List<Expense> findByExpenseDateRange(Instant from, Instant to);
 }

@@ -75,6 +75,7 @@ public class GlobalExceptionHandler {
      *   ?status=DONE      → { "status": "Must be one of: PENDING, APPROVED, REJECTED, CANCELLED" }
      *   ?from=yesterday   → { "from": "Must be a UTC date-time, e.g. 2026-12-08T09:30:00Z" }
      *   ?minAmount=abc    → { "minAmount": "Must be a number, e.g. 2500.00" }
+     *   ?month=abc        → { "month": "Must be a whole number, e.g. 12" }
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
@@ -252,7 +253,10 @@ public class GlobalExceptionHandler {
         if (type == Instant.class) {
             return "Must be a UTC date-time, e.g. 2026-12-08T09:30:00Z";
         }
-        if (Number.class.isAssignableFrom(type) || type == int.class || type == long.class) {
+        if (type == int.class || type == Integer.class || type == long.class || type == Long.class) {
+            return "Must be a whole number, e.g. 12";
+        }
+        if (Number.class.isAssignableFrom(type)) {
             return "Must be a number, e.g. 2500.00";
         }
         return "Invalid value";
