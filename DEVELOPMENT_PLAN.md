@@ -177,13 +177,13 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: monthly calculation with known numbers, empty month, invalid month~~
 - ~~Manual check: totals match the seed data by hand (approved + rejected + pending = total); empty month → zeros; `month=13` → 400; employee → 403~~
 
-### [ ] Step 4.3: Background report (multithreading)
-- `ReportJob` document + `ReportStatus` enum + `ReportJobRepository`
-- `AsyncConfig`: `@EnableAsync` + a named thread pool (`report-` threads)
-- `ReportWorker` (`@Async`, separate bean): RUNNING → COMPLETED/FAILED, logs start, finish and duration
-- `POST /api/reports/expenses/monthly/generate` → 202 + jobId, `GET /api/reports/jobs/{jobId}` → status/result
-- Tests: job created and returned immediately, worker success and failure
-- Manual check: generate → 202 at once; poll the job until COMPLETED; log shows `report-` thread names and the duration
+### [x] ~~Step 4.3: Background report (multithreading)~~
+- ~~`ReportJob` document + `ReportStatus` enum + `ReportJobRepository`~~
+- ~~`AsyncConfig`: `@EnableAsync` + a named thread pool (`report-` threads)~~
+- ~~`ReportWorker` (`@Async`, separate bean): RUNNING → COMPLETED/FAILED, logs start, finish and duration~~
+- ~~`POST /api/reports/expenses/monthly/generate` → 202 + jobId, `GET /api/reports/jobs/{jobId}` → status/result~~
+- ~~Tests: job created and returned immediately, worker success and failure~~
+- ~~Manual check: generate → 202 at once; poll the job until COMPLETED; log shows `report-` thread names and the duration~~
 
 ---
 

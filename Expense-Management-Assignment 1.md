@@ -15,7 +15,7 @@ The system should support:
 - ~~Expense approval and rejection~~
 - ~~Expense searching and filtering~~
 - ~~Monthly expense summaries~~
-- Background report generation
+- ~~Background report generation~~
 
 > **Note:** Spring Security and JWT have not been covered in class. JWT authentication and authorization should be completed as a self-learning component of this assignment.
 
@@ -629,23 +629,23 @@ spring.profiles.active=dev
 
 ---
 
-## 11. Multithreading Requirement
+## ~~11. Multithreading Requirement~~
 
-Create a background task that generates an expense report asynchronously.
+~~Create a background task that generates an expense report asynchronously.~~
 
-For example:
+~~For example:~~
 
-- Generate a monthly report in the background.
-- Log when report generation starts and completes.
-- Prevent the API request from blocking while the report is generated.
+- ~~Generate a monthly report in the background.~~
+- ~~Log when report generation starts and completes.~~
+- ~~Prevent the API request from blocking while the report is generated.~~
 
-The team may use:
+~~The team may use:~~
 
-- `ExecutorService`
-- `CompletableFuture`
-- Spring `@Async`
+- ~~`ExecutorService`~~
+- ~~`CompletableFuture`~~
+- ~~Spring `@Async`~~
 
-This part should be implemented after completing the basic API.
+~~This part should be implemented after completing the basic API.~~
 
 ---
 
