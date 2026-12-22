@@ -1,7 +1,10 @@
 package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.response.MonthlySummaryResponse;
+import com.salik.expensemanagement.dto.response.ReportJobResponse;
+import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.model.ExpenseCategory;
+import com.salik.expensemanagement.model.ReportStatus;
 import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.model.User;
 import com.salik.expensemanagement.security.CustomUserDetails;
@@ -17,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,12 +31,17 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -45,6 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ReportControllerTest {
 
     private static final String MONTHLY_URL = "/api/reports/expenses/monthly";
+    private static final String GENERATE_URL = "/api/reports/expenses/monthly/generate";
     private static final String ALI_TOKEN = "ali-token";
     private static final String SARA_TOKEN = "sara-token";
     private static final String ADMIN_TOKEN = "admin-token";
@@ -150,10 +160,104 @@ class ReportControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // ---------- POST /api/reports/expenses/monthly/generate ----------
+
+    @Test
+    void generate_manager_returns202WithLocationAndThePendingJob() throws Exception {
+        when(reportJobService.startMonthlyJob(eq(2026), eq(12), any(CustomUserDetails.class)))
+                .thenReturn(job(ReportStatus.PENDING, null, null));
+
+        mockMvc.perform(post(GENERATE_URL).param("year", "2026").param("month", "12")
+                        .header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isAccepted())
+                .andExpect(header().string("Location", "http://localhost/api/reports/jobs/job-1"))
+                .andExpect(jsonPath("$.id").value("job-1"))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.result").isEmpty());
+
+        // The job is started for the logged-in user from the token
+        verify(reportJobService).startMonthlyJob(eq(2026), eq(12), argThat(user -> user.getId().equals("sara-id")));
+    }
+
+    @Test
+    void generate_monthOutside1To12_returns400AndStartsNoJob() throws Exception {
+        mockMvc.perform(post(GENERATE_URL).param("year", "2026").param("month", "13")
+                        .header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.month").value("Month must be between 1 and 12"));
+
+        verify(reportJobService, never()).startMonthlyJob(anyInt(), anyInt(), any());
+    }
+
+    @Test
+    void generate_queueFull_returns503() throws Exception {
+        when(reportJobService.startMonthlyJob(eq(2026), eq(12), any(CustomUserDetails.class)))
+                .thenThrow(new TaskRejectedException("queue full"));
+
+        mockMvc.perform(post(GENERATE_URL).param("year", "2026").param("month", "12")
+                        .header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Too many reports are being generated. Try again later"));
+    }
+
+    @Test
+    void generate_employee_returns403() throws Exception {
+        mockMvc.perform(post(GENERATE_URL).param("year", "2026").param("month", "12")
+                        .header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isForbidden());
+
+        verify(reportJobService, never()).startMonthlyJob(anyInt(), anyInt(), any());
+    }
+
+    // ---------- GET /api/reports/jobs/{jobId} ----------
+
+    @Test
+    void getJob_completed_returns200WithTheResult() throws Exception {
+        when(reportJobService.getJob("job-1")).thenReturn(job(ReportStatus.COMPLETED, decemberSummary(), null));
+
+        mockMvc.perform(get("/api/reports/jobs/job-1").header("Authorization", "Bearer " + ADMIN_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.result.totalExpenses").value(5))
+                .andExpect(content().string(containsString("\"totalAmount\":150000.50")));
+    }
+
+    @Test
+    void getJob_failed_returns200WithTheShortMessage() throws Exception {
+        when(reportJobService.getJob("job-1"))
+                .thenReturn(job(ReportStatus.FAILED, null, "Report generation failed"));
+
+        mockMvc.perform(get("/api/reports/jobs/job-1").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.errorMessage").value("Report generation failed"));
+    }
+
+    @Test
+    void getJob_unknownId_returns404() throws Exception {
+        when(reportJobService.getJob("nope")).thenThrow(new ResourceNotFoundException("Report job", "nope"));
+
+        mockMvc.perform(get("/api/reports/jobs/nope").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Report job not found with id nope"));
+    }
+
+    @Test
+    void getJob_employee_returns403() throws Exception {
+        mockMvc.perform(get("/api/reports/jobs/job-1").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isForbidden());
+    }
+
     private void givenToken(String token, String id, String email, Role role) {
         when(jwtService.extractEmail(token)).thenReturn(email);
         when(userDetailsService.loadUserByUsername(email)).thenReturn(new CustomUserDetails(
                 new User(id, "Test User", email, "$2a$10$hash", role, true, Instant.now())));
+    }
+
+    private static ReportJobResponse job(ReportStatus status, MonthlySummaryResponse result, String errorMessage) {
+        boolean done = status == ReportStatus.COMPLETED || status == ReportStatus.FAILED;
+        return new ReportJobResponse("job-1", 2026, 12, status, "sara-id", result, errorMessage,
+                Instant.parse("2026-12-22T10:00:00Z"), done ? Instant.parse("2026-12-22T10:00:00.840Z") : null);
     }
 
     private static MonthlySummaryResponse decemberSummary() {
