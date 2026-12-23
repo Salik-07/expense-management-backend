@@ -26,4 +26,7 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     /** Admin user list filtered by role, one page at a time (the Pageable carries page, size and sort). */
     Page<User> findByRole(Role role, Pageable pageable);
+
+    /** How many active users have this role, e.g. countByRoleAndActiveTrue(ADMIN) = how many admins can still log in. */
+    long countByRoleAndActiveTrue(Role role);
 }

@@ -169,6 +169,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
+    /** Would leave no active admin, e.g. demoting the only admin. UserService already logged who and why. */
+    @ExceptionHandler(LastAdminException.class)
+    public ResponseEntity<ErrorResponse> handleLastAdmin(LastAdminException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
     /**
      * MongoDB's unique index refused a duplicate. Catches the rare case where two requests pass the
      * "email already used?" check at the same moment and both try to insert.

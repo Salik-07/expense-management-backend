@@ -1,10 +1,12 @@
 package com.salik.expensemanagement.service;
 
+import com.salik.expensemanagement.dto.request.ChangeRoleRequest;
 import com.salik.expensemanagement.dto.request.CreateUserRequest;
 import com.salik.expensemanagement.dto.request.RegisterRequest;
 import com.salik.expensemanagement.dto.response.PageResponse;
 import com.salik.expensemanagement.dto.response.UserResponse;
 import com.salik.expensemanagement.exception.DuplicateEmailException;
+import com.salik.expensemanagement.exception.LastAdminException;
 import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.mapper.UserMapper;
 import com.salik.expensemanagement.model.Role;
@@ -65,7 +67,47 @@ public class UserService {
         return userMapper.toResponse(findUser(id));
     }
 
+    /**
+     * Changes a user's role (PATCH /api/admin/users/{id}/role). Unknown id → 404.
+     *
+     * Guard: the last active admin cannot stop being an admin → 409. Example: Ayesha is the only
+     * active admin and sends { "role": "MANAGER" } for herself; that would leave nobody able to manage users.
+     * With a second active admin, the change is allowed.
+     *
+     * The new role works on the user's very next request: JwtAuthenticationFilter loads the user,
+     * with their current role, from the database on every request, so even their old token gets the new role.
+     */
+    public UserResponse changeRole(String id, ChangeRoleRequest request, String adminId) {
+        User user = findUser(id);
+        Role oldRole = user.getRole();
+        Role newRole = request.role();
+
+        if (oldRole == newRole) {
+            return userMapper.toResponse(user); // nothing to change
+        }
+        if (oldRole == Role.ADMIN) {
+            ensureNotLastActiveAdmin(user);
+        }
+
+        user.setRole(newRole);
+        User saved = userRepository.save(user);
+        log.info("User role changed. userId={}, from={}, to={}, adminId={}", id, oldRole, newRole, adminId);
+        return userMapper.toResponse(saved);
+    }
+
     // ---------- Helpers ----------
+
+    /**
+     * Refuses to take away the last active admin → 409.
+     * Only active admins count: a deactivated admin can't log in, so they can't manage users either.
+     * If this user is a deactivated admin, they are not one of the active admins, so nothing is taken away.
+     */
+    private void ensureNotLastActiveAdmin(User user) {
+        if (user.isActive() && userRepository.countByRoleAndActiveTrue(Role.ADMIN) <= 1) {
+            log.warn("Admin change refused: last active admin. userId={}", user.getId());
+            throw new LastAdminException();
+        }
+    }
 
     /**
      * The shared part of registering and admin-created accounts: email check, password hash, save.

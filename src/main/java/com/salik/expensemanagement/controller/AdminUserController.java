@@ -1,5 +1,6 @@
 package com.salik.expensemanagement.controller;
 
+import com.salik.expensemanagement.dto.request.ChangeRoleRequest;
 import com.salik.expensemanagement.dto.request.CreateUserRequest;
 import com.salik.expensemanagement.dto.response.PageResponse;
 import com.salik.expensemanagement.dto.response.UserResponse;
@@ -14,6 +15,7 @@ import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -67,5 +69,16 @@ public class AdminUserController {
                 .buildAndExpand(created.id())
                 .toUri();
         return ResponseEntity.created(location).body(created);
+    }
+
+    /**
+     * PATCH /api/admin/users/{id}/role with { "role": "MANAGER" } → 200 with the updated user.
+     * Missing or unknown role → 400; unknown id → 404; would remove the last active admin → 409.
+     */
+    @PatchMapping("/{id}/role")
+    public ResponseEntity<UserResponse> changeRole(@PathVariable String id,
+                                                   @Valid @RequestBody ChangeRoleRequest request,
+                                                   @AuthenticationPrincipal CustomUserDetails admin) {
+        return ResponseEntity.ok(userService.changeRole(id, request, admin.getId()));
     }
 }
