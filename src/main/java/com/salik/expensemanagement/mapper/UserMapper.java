@@ -19,6 +19,7 @@ public class UserMapper {
                 user.getName(),
                 user.getEmail(),
                 user.getRole(),
+                user.isActive(),
                 user.getCreatedAt());
     }
 }

@@ -1,6 +1,9 @@
 package com.salik.expensemanagement.repository;
 
+import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.model.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.Optional;
@@ -20,4 +23,7 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     /** Registration: is this email already taken? Cheaper than loading the whole user. */
     boolean existsByEmail(String email);
+
+    /** Admin user list filtered by role, one page at a time (the Pageable carries page, size and sort). */
+    Page<User> findByRole(Role role, Pageable pageable);
 }

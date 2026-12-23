@@ -14,8 +14,11 @@ import java.time.Instant;
  *   "name": "Ali Khan",
  *   "email": "ali@example.com",
  *   "role": "EMPLOYEE",
+ *   "active": true,
  *   "createdAt": "2026-12-08T10:15:30Z"
  * }
+ *
+ * active = false means the account is deactivated: the user can no longer log in.
  */
-public record UserResponse(String id, String name, String email, Role role, Instant createdAt) {
+public record UserResponse(String id, String name, String email, Role role, boolean active, Instant createdAt) {
 }

@@ -1,0 +1,71 @@
+package com.salik.expensemanagement.controller;
+
+import com.salik.expensemanagement.dto.request.CreateUserRequest;
+import com.salik.expensemanagement.dto.response.PageResponse;
+import com.salik.expensemanagement.dto.response.UserResponse;
+import com.salik.expensemanagement.model.Role;
+import com.salik.expensemanagement.security.CustomUserDetails;
+import com.salik.expensemanagement.service.UserService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.SortDefault;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
+
+/**
+ * Admin user management. Only ADMIN may call these: the "/api/admin/**" rule in SecurityConfig.
+ * The brief only says "Admins can manage users"; these endpoints are the guide's minimal set.
+ */
+@RestController
+@RequestMapping("/api/admin/users")
+@RequiredArgsConstructor
+public class AdminUserController {
+
+    private final UserService userService;
+
+    /**
+     * GET /api/admin/users?role=MANAGER&page=0&size=20 → 200 with one page of users, newest first by default.
+     * role is optional: without it, every user. ?role=BOSS → 400 "Must be one of: EMPLOYEE, MANAGER, ADMIN".
+     */
+    @GetMapping
+    public ResponseEntity<PageResponse<UserResponse>> getUsers(
+            @RequestParam(required = false) Role role,
+            @SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(userService.getUsers(role, pageable));
+    }
+
+    /** GET /api/admin/users/{id} → 200 with the user. Unknown id → 404. */
+    @GetMapping("/{id}")
+    public ResponseEntity<UserResponse> getUser(@PathVariable String id) {
+        return ResponseEntity.ok(userService.getUser(id));
+    }
+
+    /**
+     * POST /api/admin/users → 201 CREATED with the new user, any role.
+     * Invalid fields → 400 (field map); email already taken → 409.
+     * The Location header holds the new user's URL, e.g. http://localhost:8080/api/admin/users/6759a1f2...
+     */
+    @PostMapping
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request,
+                                                   @AuthenticationPrincipal CustomUserDetails admin) {
+        UserResponse created = userService.createUser(request, admin.getId());
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(created.id())
+                .toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+}

@@ -80,13 +80,14 @@ class AuthControllerTest {
     @Test
     void register_validRequest_returns201WithUserAndNoPassword() throws Exception {
         when(userService.register(any(RegisterRequest.class))).thenReturn(new UserResponse(
-                "u1", "Ali Khan", "ali@example.com", Role.EMPLOYEE, Instant.parse("2026-12-08T10:15:30Z")));
+                "u1", "Ali Khan", "ali@example.com", Role.EMPLOYEE, true, Instant.parse("2026-12-08T10:15:30Z")));
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value("u1"))
                 .andExpect(jsonPath("$.email").value("ali@example.com"))
                 .andExpect(jsonPath("$.role").value("EMPLOYEE"))
+                .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.createdAt").value("2026-12-08T10:15:30Z")) // ISO-8601, UTC
                 .andExpect(jsonPath("$.password").doesNotExist());
     }
@@ -116,7 +117,7 @@ class AuthControllerTest {
     @Test
     void register_roleAdminInBody_isIgnoredAndStillCreatesEmployee() throws Exception {
         when(userService.register(any(RegisterRequest.class))).thenReturn(new UserResponse(
-                "u1", "Ali Khan", "ali@example.com", Role.EMPLOYEE, Instant.now()));
+                "u1", "Ali Khan", "ali@example.com", Role.EMPLOYEE, true, Instant.now()));
         String body = "{\"name\":\"Ali Khan\",\"email\":\"ali@example.com\",\"password\":\"password123\","
                 + "\"role\":\"ADMIN\"}";
 
@@ -130,7 +131,7 @@ class AuthControllerTest {
     void register_noLoginNeeded_isPublic() throws Exception {
         // No token or login of any kind: SecurityConfig must let /api/auth/register through
         when(userService.register(any(RegisterRequest.class))).thenReturn(new UserResponse(
-                "u1", "Ali Khan", "ali@example.com", Role.EMPLOYEE, Instant.now()));
+                "u1", "Ali Khan", "ali@example.com", Role.EMPLOYEE, true, Instant.now()));
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isCreated());
