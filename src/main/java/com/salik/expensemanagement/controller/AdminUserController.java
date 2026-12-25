@@ -1,6 +1,7 @@
 package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.request.ChangeRoleRequest;
+import com.salik.expensemanagement.dto.request.ChangeStatusRequest;
 import com.salik.expensemanagement.dto.request.CreateUserRequest;
 import com.salik.expensemanagement.dto.response.PageResponse;
 import com.salik.expensemanagement.dto.response.UserResponse;
@@ -80,5 +81,16 @@ public class AdminUserController {
                                                    @Valid @RequestBody ChangeRoleRequest request,
                                                    @AuthenticationPrincipal CustomUserDetails admin) {
         return ResponseEntity.ok(userService.changeRole(id, request, admin.getId()));
+    }
+
+    /**
+     * PATCH /api/admin/users/{id}/status with { "active": false } (deactivate) or { "active": true } (reactivate)
+     * → 200 with the updated user. Missing "active" → 400; unknown id → 404; the last active admin → 409.
+     */
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<UserResponse> changeStatus(@PathVariable String id,
+                                                     @Valid @RequestBody ChangeStatusRequest request,
+                                                     @AuthenticationPrincipal CustomUserDetails admin) {
+        return ResponseEntity.ok(userService.changeStatus(id, request, admin.getId()));
     }
 }

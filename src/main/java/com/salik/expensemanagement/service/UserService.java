@@ -1,6 +1,7 @@
 package com.salik.expensemanagement.service;
 
 import com.salik.expensemanagement.dto.request.ChangeRoleRequest;
+import com.salik.expensemanagement.dto.request.ChangeStatusRequest;
 import com.salik.expensemanagement.dto.request.CreateUserRequest;
 import com.salik.expensemanagement.dto.request.RegisterRequest;
 import com.salik.expensemanagement.dto.response.PageResponse;
@@ -37,6 +38,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final RefreshTokenService refreshTokenService;
 
     /** Public registration (POST /api/auth/register): always an EMPLOYEE. */
     public UserResponse register(RegisterRequest request) {
@@ -92,6 +94,40 @@ public class UserService {
         user.setRole(newRole);
         User saved = userRepository.save(user);
         log.info("User role changed. userId={}, from={}, to={}, adminId={}", id, oldRole, newRole, adminId);
+        return userMapper.toResponse(saved);
+    }
+
+    /**
+     * Deactivates or reactivates a user (PATCH /api/admin/users/{id}/status). Unknown id → 404.
+     *
+     * Deactivated (active = false):
+     *   - they can't log in (401), and their current access token stops working on the next request,
+     *     because JwtAuthenticationFilter refuses a deactivated user every time
+     *   - all their refresh tokens are revoked, so even after a later reactivation they must log in again
+     *   - their expenses and history stay untouched
+     *
+     * Guard: the last active admin can't be deactivated → 409, like in changeRole.
+     */
+    public UserResponse changeStatus(String id, ChangeStatusRequest request, String adminId) {
+        User user = findUser(id);
+        boolean active = request.active();
+
+        if (user.isActive() == active) {
+            return userMapper.toResponse(user); // already in that state: nothing to change
+        }
+        if (!active && user.getRole() == Role.ADMIN) {
+            ensureNotLastActiveAdmin(user);
+        }
+
+        user.setActive(active);
+        User saved = userRepository.save(user);
+
+        if (active) {
+            log.info("User reactivated. userId={}, adminId={}", id, adminId);
+        } else {
+            long revoked = refreshTokenService.revokeAllForUser(id);
+            log.info("User deactivated. userId={}, adminId={}, refreshTokensRevoked={}", id, adminId, revoked);
+        }
         return userMapper.toResponse(saved);
     }
 

@@ -48,4 +48,13 @@ public interface RefreshTokenRepository extends MongoRepository<RefreshToken, St
     @Query("{ 'tokenHash': ?0, 'revoked': false }")
     @Update("{ '$set': { 'revoked': true } }")
     long revokeIfActive(String tokenHash);
+
+    /**
+     * Stamps every still-active refresh token of one user as revoked, in one command.
+     * Used when an admin deactivates the user. Returns how many tokens were changed,
+     * e.g. 2 if the user was logged in on a laptop and a phone.
+     */
+    @Query("{ 'userId': ?0, 'revoked': false }")
+    @Update("{ '$set': { 'revoked': true } }")
+    long revokeAllActiveByUserId(String userId);
 }

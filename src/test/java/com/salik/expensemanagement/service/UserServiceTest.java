@@ -38,12 +38,15 @@ class UserServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         // The mapper has no dependencies, so the real one is used.
-        userService = new UserService(userRepository, passwordEncoder, new UserMapper());
+        userService = new UserService(userRepository, passwordEncoder, new UserMapper(), refreshTokenService);
     }
 
     @Test

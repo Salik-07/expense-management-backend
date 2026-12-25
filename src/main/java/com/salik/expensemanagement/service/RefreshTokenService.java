@@ -142,6 +142,15 @@ public class RefreshTokenService {
     }
 
     /**
+     * Revokes all of a user's refresh tokens, e.g. when an admin deactivates them.
+     * Returns how many were revoked. Their access tokens are handled by JwtAuthenticationFilter,
+     * which refuses a deactivated user on every request.
+     */
+    public long revokeAllForUser(String userId) {
+        return refreshTokenRepository.revokeAllActiveByUserId(userId);
+    }
+
+    /**
      * SHA-256 of the token, as hex text. Unlike BCrypt, the same input always gives the same hash,
      * so the token can be looked up by it. That's safe here because the token is long and random,
      * not a password a person picked.

@@ -270,6 +270,9 @@ public class GlobalExceptionHandler {
         if (type == Instant.class) {
             return "Must be a UTC date-time, e.g. 2026-12-08T09:30:00Z";
         }
+        if (type == boolean.class || type == Boolean.class) {
+            return "Must be true or false";
+        }
         if (type == int.class || type == Integer.class || type == long.class || type == Long.class) {
             return "Must be a whole number, e.g. 12";
         }
