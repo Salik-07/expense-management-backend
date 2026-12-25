@@ -6,6 +6,7 @@ import com.salik.expensemanagement.exception.DuplicateEmailException;
 import com.salik.expensemanagement.mapper.UserMapper;
 import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.model.User;
+import com.salik.expensemanagement.repository.ExpenseRepository;
 import com.salik.expensemanagement.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,12 +42,16 @@ class UserServiceTest {
     @Mock
     private RefreshTokenService refreshTokenService;
 
+    @Mock
+    private ExpenseRepository expenseRepository;
+
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         // The mapper has no dependencies, so the real one is used.
-        userService = new UserService(userRepository, passwordEncoder, new UserMapper(), refreshTokenService);
+        userService = new UserService(userRepository, passwordEncoder, new UserMapper(), refreshTokenService,
+                expenseRepository);
     }
 
     @Test

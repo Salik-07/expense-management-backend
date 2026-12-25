@@ -15,6 +15,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -92,5 +93,16 @@ public class AdminUserController {
                                                      @Valid @RequestBody ChangeStatusRequest request,
                                                      @AuthenticationPrincipal CustomUserDetails admin) {
         return ResponseEntity.ok(userService.changeStatus(id, request, admin.getId()));
+    }
+
+    /**
+     * DELETE /api/admin/users/{id} → 204 NO CONTENT (deleted; there is nothing to send back).
+     * Unknown id → 404; the user submitted or reviewed expenses → 409; the last active admin → 409.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable String id,
+                                           @AuthenticationPrincipal CustomUserDetails admin) {
+        userService.deleteUser(id, admin.getId());
+        return ResponseEntity.noContent().build();
     }
 }

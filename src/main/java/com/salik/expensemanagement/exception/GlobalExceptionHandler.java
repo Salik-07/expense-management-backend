@@ -169,6 +169,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
+    /** The user has expense history; deactivate instead of delete. UserService already logged it. */
+    @ExceptionHandler(UserHasExpensesException.class)
+    public ResponseEntity<ErrorResponse> handleUserHasExpenses(UserHasExpensesException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
     /** Would leave no active admin, e.g. demoting the only admin. UserService already logged who and why. */
     @ExceptionHandler(LastAdminException.class)
     public ResponseEntity<ErrorResponse> handleLastAdmin(LastAdminException ex, HttpServletRequest request) {

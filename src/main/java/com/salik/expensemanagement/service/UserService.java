@@ -8,10 +8,12 @@ import com.salik.expensemanagement.dto.response.PageResponse;
 import com.salik.expensemanagement.dto.response.UserResponse;
 import com.salik.expensemanagement.exception.DuplicateEmailException;
 import com.salik.expensemanagement.exception.LastAdminException;
+import com.salik.expensemanagement.exception.UserHasExpensesException;
 import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.mapper.UserMapper;
 import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.model.User;
+import com.salik.expensemanagement.repository.ExpenseRepository;
 import com.salik.expensemanagement.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +41,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final RefreshTokenService refreshTokenService;
+    private final ExpenseRepository expenseRepository;
 
     /** Public registration (POST /api/auth/register): always an EMPLOYEE. */
     public UserResponse register(RegisterRequest request) {
@@ -129,6 +132,34 @@ public class UserService {
             log.info("User deactivated. userId={}, adminId={}, refreshTokensRevoked={}", id, adminId, revoked);
         }
         return userMapper.toResponse(saved);
+    }
+
+    /**
+     * Deletes a user for good (DELETE /api/admin/users/{id}). Unknown id → 404.
+     *
+     * Refused with 409 when:
+     *   - the user submitted or reviewed any expense: deleting would lose who spent or approved the money,
+     *     so deactivate them instead (UserHasExpensesException)
+     *   - the user is the last active admin (LastAdminException)
+     *
+     * Their refresh tokens are deleted too. Their current access token stops working on the next request:
+     * JwtAuthenticationFilter can no longer find the user, so it answers 401.
+     */
+    public void deleteUser(String id, String adminId) {
+        User user = findUser(id);
+
+        if (expenseRepository.existsBySubmittedByOrReviewedBy(id, id)) {
+            log.warn("User delete refused: has expenses. userId={}", id);
+            throw new UserHasExpensesException();
+        }
+        if (user.getRole() == Role.ADMIN) {
+            ensureNotLastActiveAdmin(user);
+        }
+
+        long tokensDeleted = refreshTokenService.deleteAllForUser(id);
+        userRepository.delete(user);
+        log.info("User deleted. userId={}, role={}, adminId={}, refreshTokensDeleted={}",
+                id, user.getRole(), adminId, tokensDeleted);
     }
 
     // ---------- Helpers ----------

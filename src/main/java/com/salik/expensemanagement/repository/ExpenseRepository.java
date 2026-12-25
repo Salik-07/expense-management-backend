@@ -66,4 +66,10 @@ public interface ExpenseRepository extends MongoRepository<Expense, String>, Exp
      */
     @Query("{ 'expenseDate': { '$gte': ?0, '$lt': ?1 } }")
     List<Expense> findByExpenseDateRange(Instant from, Instant to);
+
+    /**
+     * Deleting a user: did they submit or review any expense? Pass the same user id twice:
+     * existsBySubmittedByOrReviewedBy(id, id). true → the user has history and can't be deleted.
+     */
+    boolean existsBySubmittedByOrReviewedBy(String submittedBy, String reviewedBy);
 }

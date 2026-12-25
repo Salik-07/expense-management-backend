@@ -57,4 +57,7 @@ public interface RefreshTokenRepository extends MongoRepository<RefreshToken, St
     @Query("{ 'userId': ?0, 'revoked': false }")
     @Update("{ '$set': { 'revoked': true } }")
     long revokeAllActiveByUserId(String userId);
+
+    /** Deletes all of one user's refresh tokens (used, revoked or not), e.g. when the user is deleted. Returns how many. */
+    long deleteByUserId(String userId);
 }

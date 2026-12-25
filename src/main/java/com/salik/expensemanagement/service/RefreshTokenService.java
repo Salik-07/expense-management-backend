@@ -150,6 +150,11 @@ public class RefreshTokenService {
         return refreshTokenRepository.revokeAllActiveByUserId(userId);
     }
 
+    /** Deletes all of a user's refresh tokens, when the user is deleted. Returns how many were deleted. */
+    public long deleteAllForUser(String userId) {
+        return refreshTokenRepository.deleteByUserId(userId);
+    }
+
     /**
      * SHA-256 of the token, as hex text. Unlike BCrypt, the same input always gives the same hash,
      * so the token can be looked up by it. That's safe here because the token is long and random,
