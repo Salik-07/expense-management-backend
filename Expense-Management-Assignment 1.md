@@ -512,7 +512,7 @@ GET /api/reports/expenses/monthly?year=2026&month=12
 
 ---
 
-## 10. Technical Requirements
+## ~~10. Technical Requirements~~
 
 ### ~~Spring Boot~~
 
@@ -528,9 +528,9 @@ GET /api/reports/expenses/monthly?year=2026&month=12
 
 ~~Do not use field injection.~~
 
-### Validation
+### ~~Validation~~
 
-Apply validation such as:
+~~Apply validation such as:~~
 
 ```java
 @NotBlank
@@ -542,7 +542,7 @@ Apply validation such as:
 
 ~~Return meaningful validation errors.~~
 
-Example:
+~~Example:~~
 
 ```json
 {
@@ -551,7 +551,7 @@ Example:
 }
 ```
 
-### Global Exception Handling
+### ~~Global Exception Handling~~
 
 ~~Create a global exception handler using:~~
 
@@ -559,10 +559,10 @@ Example:
 @RestControllerAdvice
 ```
 
-Handle:
+~~Handle:~~
 
 - ~~Validation exceptions~~
-- Invalid credentials
+- ~~Invalid credentials~~
 - ~~Resource not found~~
 - ~~Unauthorized access~~
 - ~~Forbidden access~~
@@ -570,14 +570,14 @@ Handle:
 - ~~Duplicate email~~
 - ~~Unexpected exceptions~~
 
-### Jackson
+### ~~Jackson~~
 
-Use Jackson for:
+~~Use Jackson for:~~
 
-- Request JSON deserialization
-- Response JSON serialization
-- Serializing and deserializing `Instant`
-- Formatting date/time values as ISO-8601 strings
+- ~~Request JSON deserialization~~
+- ~~Response JSON serialization~~
+- ~~Serializing and deserializing `Instant`~~
+- ~~Formatting date/time values as ISO-8601 strings~~
 - ~~Preventing sensitive fields such as passwords from appearing in responses~~
 
 ~~The password must never appear in an API response.~~
@@ -649,9 +649,9 @@ spring.profiles.active=dev
 
 ---
 
-## 12. Unit Testing Requirements
+## ~~12. Unit Testing Requirements~~
 
-Write unit tests using JUnit and Mockito for:
+~~Write unit tests using JUnit and Mockito for:~~
 
 - ~~Successful user registration~~
 - ~~Duplicate email registration~~
@@ -665,13 +665,13 @@ Write unit tests using JUnit and Mockito for:
 - ~~Unauthorized access~~
 - ~~Monthly expense calculation~~
 
-Test at least:
+~~Test at least:~~
 
 - ~~Service layer~~
 - ~~Controller layer~~
 - ~~Exception handling~~
 
-Use Mockito stubbing for repository and service dependencies.
+~~Use Mockito stubbing for repository and service dependencies.~~
 
 ---
 
@@ -694,7 +694,7 @@ Use Mockito stubbing for repository and service dependencies.
 
 ---
 
-## Restrictions
+## ~~Restrictions~~
 
 - ~~Use MongoDB for data storage.~~
 - ~~Use `MongoRepository`.~~
