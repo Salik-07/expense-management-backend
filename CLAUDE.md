@@ -42,6 +42,17 @@ This is the owner's final assignment for learning Java and Spring Boot. Build it
 - Errors: throw the custom exceptions in `exception/`; `GlobalExceptionHandler` turns them into JSON
 - Logging with `@Slf4j` and `{}` placeholders; log ids, never passwords, tokens or emails
 
+## Writing docs
+
+For the README, `docs/` and any other text written for people (not code comments):
+
+- Short sentences; tables and lists, not long paragraphs
+- Explain each technical word in a few plain words the first time it appears
+- Commands are copy-paste-ready, for Git Bash and PowerShell where they differ
+- No section longer than one screen
+- Check every fact (versions, ports, commands) against the code before writing it
+- `README.md` is the quick "what it is and how to use it" page; longer explanations go in `docs/`, each linked from the README
+
 ## Commands
 
 - Build and test: `./mvnw clean verify` (tests use mocks, no database needed)

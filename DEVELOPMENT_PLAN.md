@@ -217,8 +217,6 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Login requests save the token automatically; environment file with `baseUrl` and tokens~~
 
 ### [ ] Step 6.3: README and docs
-- Writing rules: short sentences; tables and lists, not long paragraphs; explain each technical word in a few plain words the first time; copy-paste-ready commands; no section longer than one screen
-- README is the quick "what it is and how to use it" page; the longer explanations (task 2) go in `docs/`, linked from the README
 - Task 1: README (every heading the brief requires)
   - 6.3.1.1 Project description, Technologies used
   - 6.3.1.2 MongoDB configuration, How to run (`JWT_SECRET`, run command, seeded logins), Available profiles
