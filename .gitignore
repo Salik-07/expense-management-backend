@@ -39,3 +39,4 @@ build/
 /.postman/
 /postman/globals/
 /postman/environments/
+/postman/collections/
