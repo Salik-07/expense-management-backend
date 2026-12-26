@@ -46,7 +46,7 @@ public class AuthController {
     }
 
     /**
-     * POST /api/auth/login → 200 OK with {token, tokenType, expiresIn}.
+     * POST /api/auth/login → 200 OK with {token, tokenType, expiresIn, refreshToken}.
      * Missing or badly formatted fields → 400; wrong email, password or deactivated account → 401.
      */
     @PostMapping("/login")

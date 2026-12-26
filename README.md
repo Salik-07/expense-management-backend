@@ -249,3 +249,50 @@ Without the token, the same request gives `401`:
 ```
 
 All dates are in UTC, written like `2026-12-20T09:30:00Z` (ISO-8601; the `Z` means UTC).
+
+## API endpoint list
+
+All URLs start with `http://localhost:8080`. "Own" means only expenses you submitted yourself.
+
+| Method | URL | Who can call it | What it does |
+|---|---|---|---|
+| **Auth** | | | |
+| POST | `/api/auth/register` | Everyone | Create an employee account → `201` |
+| POST | `/api/auth/login` | Everyone | Log in, get a token and a refresh token |
+| POST | `/api/auth/refresh` | Everyone | Swap a refresh token for a new pair |
+| POST | `/api/auth/logout` | Logged in | End this login → `204` |
+| **Expenses** | | | |
+| POST | `/api/expenses` | Employee | Submit an expense (starts as `PENDING`) → `201` |
+| GET | `/api/expenses/my` | Employee | Your own expenses, newest first |
+| GET | `/api/expenses/{id}` | All roles (employee: own) | One expense |
+| PUT | `/api/expenses/{id}` | Employee (own) | Edit an expense, only while `PENDING` |
+| PATCH | `/api/expenses/{id}/cancel` | Employee (own) | Cancel an expense, only while `PENDING` |
+| GET | `/api/expenses` | All roles (employee: own) | Search, with filters (below) |
+| GET | `/api/expenses/pending` | Manager, Admin | Expenses waiting for review, oldest first |
+| PATCH | `/api/expenses/{id}/approve` | Manager, Admin | Approve (never your own expense) |
+| PATCH | `/api/expenses/{id}/reject` | Manager, Admin | Reject with `{ "reason": "..." }` (never your own) |
+| **Reports** | | | |
+| GET | `/api/reports/expenses/monthly?year=2026&month=12` | Manager, Admin | Totals for one month |
+| POST | `/api/reports/expenses/monthly/generate?year=2026&month=12` | Manager, Admin | Build the monthly report in the background → `202` with a job id |
+| GET | `/api/reports/jobs/{jobId}` | Manager, Admin | Check a background report; the result is there once `COMPLETED` |
+| GET | `/api/reports/system` | Admin | All-time totals: users by role, expenses by status, top categories |
+| **Users (admin)** | | | |
+| GET | `/api/admin/users?role=MANAGER` | Admin | List users (the role filter is optional) |
+| GET | `/api/admin/users/{id}` | Admin | One user |
+| POST | `/api/admin/users` | Admin | Create a user with any role → `201` |
+| PATCH | `/api/admin/users/{id}/role` | Admin | Change the role, e.g. `{ "role": "MANAGER" }` |
+| PATCH | `/api/admin/users/{id}/status` | Admin | Deactivate `{ "active": false }` or reactivate `{ "active": true }` |
+| DELETE | `/api/admin/users/{id}` | Admin | Delete a user with no expenses → `204` |
+
+Status codes not shown are `200 OK`. Passwords are never returned.
+
+**Search filters** for `GET /api/expenses`, all optional:
+`status`, `category`, `from` and `to` (dates, e.g. `2026-12-01T00:00:00Z`), `minAmount`, `maxAmount`.
+
+**Pages and sorting** for every list: `?page=0&size=20&sort=amount,desc`.
+Pages start at 0, `size` is 20 by default and at most 100.
+
+Example: `GET /api/expenses?status=APPROVED&category=TRAVEL&minAmount=1000&sort=amount,desc`
+
+Common errors: `400` bad input (the response names each wrong field), `401` not logged in,
+`403` not allowed, `404` not found, `409` conflict (e.g. email already used, or the expense is no longer `PENDING`).
