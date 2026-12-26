@@ -50,7 +50,7 @@ Admins can:
 
 - ~~Manage users~~
 - ~~View all expenses~~
-- View system-level reports
+- ~~View system-level reports~~
 
 ---
 

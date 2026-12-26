@@ -197,10 +197,10 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Tests: create manager, duplicate email, last-admin guard, delete user with expenses → 409~~
 - ~~Manual check: create a manager and log in as them; deactivate a user → their login fails with 401; demote or delete the last admin → 409; delete a user with expenses → 409~~
 
-### [ ] Step 5.2: System report
-- `GET /api/reports/system` (ADMIN): users by role, expenses and amounts by status, top categories (Streams)
-- Tests: calculation
-- Manual check: numbers match DataGrip counts; manager → 403
+### [x] ~~Step 5.2: System report~~
+- ~~`GET /api/reports/system` (ADMIN): users by role, expenses and amounts by status, top categories (Streams)~~
+- ~~Tests: calculation~~
+- ~~Manual check: numbers match DataGrip counts; manager → 403~~
 
 ---
 
