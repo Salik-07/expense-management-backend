@@ -12,7 +12,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.Instant;
 
 /**
- * One background report request, stored in the "report_jobs" collection (D10).
+ * One background report request, stored in the "report_jobs" collection.
  *
  * Why store it: the request answers 202 at once, before the report exists. The job is where the
  * worker thread leaves the outcome, and where the client picks it up later (GET /api/reports/jobs/{id}).

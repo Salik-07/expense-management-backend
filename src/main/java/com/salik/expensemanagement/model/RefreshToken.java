@@ -11,7 +11,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.Instant;
 
 /**
- * A refresh token, as stored in MongoDB (collection "refresh_tokens", D16).
+ * A refresh token, as stored in MongoDB (collection "refresh_tokens").
  *
  * The client gets a long random string. We only store its SHA-256 hash, like a password:
  * someone who reads the database still can't use the tokens.

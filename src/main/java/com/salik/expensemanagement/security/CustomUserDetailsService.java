@@ -31,7 +31,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 // CustomUserDetails::new is short for user -> new CustomUserDetails(user).
                 .map(CustomUserDetails::new)
                 // Spring turns this into a plain "bad credentials" error, so a caller
-                // can't tell "unknown email" from "wrong password" (D13)
+                // can't tell "unknown email" from "wrong password"
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 }

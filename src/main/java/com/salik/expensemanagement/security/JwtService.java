@@ -53,7 +53,7 @@ public class JwtService {
         Instant now = Instant.now();
         return Jwts.builder()
                 // A random id, different for every token. Logout uses it to block just this one token
-                // until it expires, without affecting the user's other logins (D16).
+                // until it expires, without affecting the user's other logins.
                 .id(UUID.randomUUID().toString())
                 .subject(email)
                 .claim(CLAIM_USER_ID, userId)

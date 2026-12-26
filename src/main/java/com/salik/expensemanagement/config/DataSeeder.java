@@ -27,8 +27,8 @@ import java.util.List;
  *   manager@example.com  Manager@12345   MANAGER
  *   ali@example.com      password123     EMPLOYEE
  *
- * Public registration only creates employees (D1), so without this there would be no way to get
- * the first admin or manager (D2).
+ * Public registration only creates employees, so without this there would be no way to get
+ * the first admin or manager.
  *
  * @Profile("dev"): only runs on the dev profile, never on test or anywhere real.
  *                  These passwords are public (they are in this file), so they must stay dev-only.

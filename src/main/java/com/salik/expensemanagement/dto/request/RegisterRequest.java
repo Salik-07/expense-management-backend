@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 /**
  * JSON body of POST /api/auth/register.
  *
- * There is deliberately no "role" field: public registration always creates an EMPLOYEE (decision D1).
+ * There is deliberately no "role" field: public registration always creates an EMPLOYEE.
  * If a client sends "role": "ADMIN", it is simply ignored, so nobody can make themselves an admin.
  *
  * @param name     2–100 characters
@@ -31,7 +31,7 @@ public record RegisterRequest(
 
     /**
      * Runs when the request is created from the JSON, before validation.
-     * Trims name and email, so " ali@example.com " passes @Email and is stored without spaces (D12).
+     * Trims name and email, so " ali@example.com " passes @Email and is stored without spaces.
      * The password is left exactly as typed: spaces can be part of a password.
      */
     public RegisterRequest {

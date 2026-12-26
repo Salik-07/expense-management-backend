@@ -122,7 +122,7 @@ public class GlobalExceptionHandler {
 
     /**
      * Login failed: unknown email, wrong password or deactivated account.
-     * All get the same message, so nobody can find out which emails have an account (D13).
+     * All get the same message, so nobody can find out which emails have an account.
      * The email is not logged; the exception type says what went wrong.
      */
     @ExceptionHandler(AuthenticationException.class)
@@ -142,8 +142,8 @@ public class GlobalExceptionHandler {
     // ---------- 403 FORBIDDEN ----------
 
     /**
-     * A service refused the action, e.g. an employee opening someone else's expense (D4)
-     * or a manager approving their own (D8). From Phase 3 services throw AccessDeniedException.
+     * A service refused the action, e.g. an employee opening someone else's expense
+     * or a manager approving their own. From Phase 3 services throw AccessDeniedException.
      * Without this handler the catch-all below would turn it into a 500.
      * (A role refused by a URL rule never reaches here: RestAccessDeniedHandler answers that one.)
      */

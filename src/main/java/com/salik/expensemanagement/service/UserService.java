@@ -52,7 +52,7 @@ public class UserService {
 
     // ---------- Admin: user management ----------
 
-    /** An admin creates an account with any role (POST /api/admin/users, D2). Taken email → 409. */
+    /** An admin creates an account with any role (POST /api/admin/users). Taken email → 409. */
     public UserResponse createUser(CreateUserRequest request, String adminId) {
         User saved = createAccount(request.name(), request.email(), request.password(), request.role());
         log.info("User created by admin. userId={}, role={}, adminId={}", saved.getId(), saved.getRole(), adminId);

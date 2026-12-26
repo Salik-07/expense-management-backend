@@ -121,7 +121,7 @@ class AuthControllerTest {
         String body = "{\"name\":\"Ali Khan\",\"email\":\"ali@example.com\",\"password\":\"password123\","
                 + "\"role\":\"ADMIN\"}";
 
-        // The unknown "role" field must not cause an error, and the request has no way to carry it (D1)
+        // The unknown "role" field must not cause an error, and the request has no way to carry it
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.role").value("EMPLOYEE"));
@@ -166,7 +166,7 @@ class AuthControllerTest {
 
     @Test
     void login_deactivatedUser_returnsSame401Message() throws Exception {
-        // Spring's own message would be "User is disabled"; we must not reveal that the account exists (D13)
+        // Spring's own message would be "User is disabled"; we must not reveal that the account exists
         when(authService.login(any(LoginRequest.class))).thenThrow(new DisabledException("User is disabled"));
 
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(LOGIN_BODY))

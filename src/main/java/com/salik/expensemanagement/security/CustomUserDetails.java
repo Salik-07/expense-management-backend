@@ -17,7 +17,7 @@ import java.util.List;
  *   - getUsername()    → who it is (for us, the email)
  *   - getPassword()    → the BCrypt hash to check the typed password against
  *   - getAuthorities() → what the user may do: "ROLE_EMPLOYEE", "ROLE_MANAGER" or "ROLE_ADMIN"
- *   - isEnabled()      → false for a deactivated user (D14), so login is refused
+ *   - isEnabled()      → false for a deactivated user, so login is refused
  *
  * It also carries the id and role, so after login we can put them into the JWT without
  * loading the user from MongoDB again.

@@ -68,7 +68,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/expenses/*/approve", "/api/expenses/*/reject",
                                 "/api/expenses/*/request-info").hasAnyRole("MANAGER", "ADMIN")
 
-                        // Only admins delete expenses (D6)
+                        // Only admins delete expenses
                         .requestMatchers(HttpMethod.DELETE, "/api/expenses/*").hasRole("ADMIN")
 
                         // Reports: the system-wide one is admin-only, the rest are for managers and admins
@@ -168,7 +168,7 @@ public class SecurityConfig {
      *   2. refuses a deactivated user (isEnabled() == false)
      *   3. compares the typed password with the stored hash using the PasswordEncoder below
      * Any failure throws an AuthenticationException; an unknown email becomes the same
-     * BadCredentialsException as a wrong password (D13).
+     * BadCredentialsException as a wrong password.
      */
     @Bean
     public AuthenticationManager authenticationManager(UserDetailsService userDetailsService,

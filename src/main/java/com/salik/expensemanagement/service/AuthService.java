@@ -32,9 +32,9 @@ public class AuthService {
     /**
      * 1. The AuthenticationManager checks the email, the password and the active flag.
      *    If anything is wrong it throws an AuthenticationException, which GlobalExceptionHandler
-     *    turns into 401 "Invalid email or password" (the same message for every case, D13).
+     *    turns into 401 "Invalid email or password" (the same message for every case).
      * 2. On success it returns the logged-in user (our CustomUserDetails).
-     * 3. We create a token holding that user's email, id and role, plus a refresh token (D16).
+     * 3. We create a token holding that user's email, id and role, plus a refresh token.
      */
     public LoginResponse login(LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
@@ -49,7 +49,7 @@ public class AuthService {
     }
 
     /**
-     * Swaps a refresh token for a new access token + refresh token (rotation, D16).
+     * Swaps a refresh token for a new access token + refresh token (rotation).
      *
      * 1. RefreshTokenService uses up the old refresh token, so it can't be used again.
      * 2. The user is loaded fresh from MongoDB: a deleted or deactivated user gets no new tokens,
@@ -73,7 +73,7 @@ public class AuthService {
     }
 
     /**
-     * Logout (D16): ends this login, on this device only.
+     * Logout: ends this login, on this device only.
      *
      * 1. The access token is put on the blocked list until it expires.
      * 2. The refresh token is revoked, so it can't be swapped for new tokens.

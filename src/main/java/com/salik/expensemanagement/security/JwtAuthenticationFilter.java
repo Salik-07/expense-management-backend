@@ -58,7 +58,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String email = jwtService.extractEmail(token);
 
             if (revokedTokenService.isRevoked(jwtService.extractTokenId(token))) {
-                // Signature and expiry are fine, but the user logged out with this token (D16)
+                // Signature and expiry are fine, but the user logged out with this token
                 log.debug("JWT rejected: token was logged out");
             } else {
                 UserDetails user = userDetailsService.loadUserByUsername(email);

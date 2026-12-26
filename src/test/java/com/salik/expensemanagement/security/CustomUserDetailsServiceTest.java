@@ -49,7 +49,7 @@ class CustomUserDetailsServiceTest {
         when(userRepository.findByEmail("sara@example.com")).thenReturn(Optional.of(new User(
                 "u2", "Sara Ahmed", "sara@example.com", "$2a$10$hash", Role.EMPLOYEE, false, Instant.now())));
 
-        // Spring Security refuses the login when isEnabled() is false (D14)
+        // Spring Security refuses the login when isEnabled() is false
         assertThat(customUserDetailsService.loadUserByUsername("sara@example.com").isEnabled()).isFalse();
     }
 

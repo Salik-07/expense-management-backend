@@ -105,7 +105,7 @@ class SecurityConfigTest {
 
     @Test
     void protectedUrl_tokenUsedToLogOut_returns401() throws Exception {
-        // The token is still correctly signed and not expired, but its id is in revoked_tokens (D16)
+        // The token is still correctly signed and not expired, but its id is in revoked_tokens
         when(jwtService.extractTokenId(EMPLOYEE)).thenReturn("jti-logged-out");
         when(revokedTokenService.isRevoked("jti-logged-out")).thenReturn(true);
 
@@ -210,7 +210,7 @@ class SecurityConfigTest {
 
     @Test
     void serviceRefusesAccess_returns403JsonNot500() throws Exception {
-        // From Phase 3, services throw AccessDeniedException for "not your expense" (D4)
+        // From Phase 3, services throw AccessDeniedException for "not your expense"
         mockMvc.perform(get("/api/expenses/someone-elses").header("Authorization", "Bearer " + EMPLOYEE))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))

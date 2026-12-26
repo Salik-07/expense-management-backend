@@ -8,7 +8,7 @@ package com.salik.expensemanagement.exception;
 /**
  * An action is not allowed in the expense's current status,
  * e.g. approving an APPROVED expense or updating a CANCELLED one.
- * Becomes 409 CONFLICT (decision D3).
+ * Becomes 409 CONFLICT.
  */
 public class InvalidStatusTransitionException extends RuntimeException {
 

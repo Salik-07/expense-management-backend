@@ -138,7 +138,7 @@ class ExpenseServiceTest {
         when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "ali-id")));
 
         assertThatThrownBy(() -> expenseService.getById("e1", BOB))
-                .isInstanceOf(AccessDeniedException.class); // → 403 (D4)
+                .isInstanceOf(AccessDeniedException.class); // → 403
     }
 
     @Test
@@ -264,7 +264,7 @@ class ExpenseServiceTest {
 
         PageResponse<ExpenseResponse> page = expenseService.getPendingExpenses(pageable);
 
-        // Every employee's pending expenses (D7: no teams), in the order the repository returned them
+        // Every employee's pending expenses (there are no teams), in the order the repository returned them
         assertThat(page.content()).extracting(ExpenseResponse::id).containsExactly("e1", "e2");
         assertThat(page.totalElements()).isEqualTo(2);
     }
@@ -323,7 +323,7 @@ class ExpenseServiceTest {
 
     @Test
     void approve_ownExpense_throwsAccessDeniedAndSavesNothing() {
-        // Sara submitted it before she was promoted to manager (D8: no self-approval)
+        // Sara submitted it before she was promoted to manager (no self-approval)
         when(expenseRepository.findById("e1")).thenReturn(Optional.of(expense("e1", "sara-id")));
 
         assertThatThrownBy(() -> expenseService.approve("e1", SARA))

@@ -91,7 +91,7 @@ public class ExpenseService {
     /**
      * One expense by id.
      *   - It doesn't exist                         → ResourceNotFoundException → 404
-     *   - An employee opens someone else's expense → AccessDeniedException → 403 (D4)
+     *   - An employee opens someone else's expense → AccessDeniedException → 403
      *   - Managers and admins may open any expense
      */
     public ExpenseResponse getById(String id, CustomUserDetails user) {
@@ -138,9 +138,9 @@ public class ExpenseService {
      * A manager or admin approves an expense: PENDING → APPROVED, and records who reviewed it and when.
      * Checked in this order:
      *   1. It doesn't exist                       → 404
-     *   2. It is the reviewer's own expense       → 403 (D8: nobody approves their own spending)
+     *   2. It is the reviewer's own expense       → 403 (nobody approves their own spending)
      *   3. It isn't PENDING any more              → 409, e.g. "Cannot approve an expense with status APPROVED"
-     *   4. Another reviewer saved it first        → 409 (D11), see below
+     *   4. Another reviewer saved it first        → 409, see below
      * Employees never get here: the URL rule in SecurityConfig refuses them first (403).
      *
      * Two managers at the same moment (step 4) is handled in three places:
@@ -251,7 +251,7 @@ public class ExpenseService {
     }
 
     /**
-     * No self-review (D8). Only employees can submit expenses, but a user's role can change later
+     * No self-review. Only employees can submit expenses, but a user's role can change later
      * (e.g. an employee is promoted to manager), so a reviewer may still find their own expense in the queue.
      */
     private void ensureNotOwnExpense(Expense expense, CustomUserDetails reviewer) {

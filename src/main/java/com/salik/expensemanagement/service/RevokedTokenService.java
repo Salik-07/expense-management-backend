@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Blocks logged-out access tokens until they expire (D16).
+ * Blocks logged-out access tokens until they expire.
  */
 @Slf4j
 @Service
