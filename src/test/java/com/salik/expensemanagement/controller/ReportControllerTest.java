@@ -2,8 +2,11 @@ package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.response.MonthlySummaryResponse;
 import com.salik.expensemanagement.dto.response.ReportJobResponse;
+import com.salik.expensemanagement.dto.response.SystemReportResponse;
+import com.salik.expensemanagement.dto.response.SystemReportResponse.CategoryAmount;
 import com.salik.expensemanagement.exception.ResourceNotFoundException;
 import com.salik.expensemanagement.model.ExpenseCategory;
+import com.salik.expensemanagement.model.ExpenseStatus;
 import com.salik.expensemanagement.model.ReportStatus;
 import com.salik.expensemanagement.model.Role;
 import com.salik.expensemanagement.model.User;
@@ -28,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
@@ -246,6 +250,44 @@ class ReportControllerTest {
     void getJob_employee_returns403() throws Exception {
         mockMvc.perform(get("/api/reports/jobs/job-1").header("Authorization", "Bearer " + ALI_TOKEN))
                 .andExpect(status().isForbidden());
+    }
+
+    // ---------- GET /api/reports/system ----------
+
+    @Test
+    void system_admin_returns200WithTheReport() throws Exception {
+        Map<Role, Long> users = new EnumMap<>(Role.class);
+        users.put(Role.EMPLOYEE, 2L);
+        users.put(Role.MANAGER, 1L);
+        users.put(Role.ADMIN, 1L);
+        Map<ExpenseStatus, Long> counts = new EnumMap<>(ExpenseStatus.class);
+        counts.put(ExpenseStatus.APPROVED, 2L);
+        Map<ExpenseStatus, BigDecimal> amounts = new EnumMap<>(ExpenseStatus.class);
+        amounts.put(ExpenseStatus.APPROVED, new BigDecimal("58000.00"));
+        when(reportService.getSystemReport()).thenReturn(new SystemReportResponse(users, counts, amounts,
+                List.of(new CategoryAmount(ExpenseCategory.TRAVEL, new BigDecimal("51000.00")))));
+
+        mockMvc.perform(get("/api/reports/system").header("Authorization", "Bearer " + ADMIN_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usersByRole.EMPLOYEE").value(2))
+                .andExpect(jsonPath("$.expensesByStatus.APPROVED").value(2))
+                .andExpect(jsonPath("$.topCategories[0].category").value("TRAVEL"))
+                .andExpect(content().string(containsString("\"APPROVED\":58000.00")))
+                .andExpect(content().string(containsString("\"amount\":51000.00")));
+    }
+
+    @Test
+    void system_managerOrEmployee_returns403() throws Exception {
+        for (String token : new String[] {SARA_TOKEN, ALI_TOKEN}) {
+            mockMvc.perform(get("/api/reports/system").header("Authorization", "Bearer " + token))
+                    .andExpect(status().isForbidden());
+        }
+        verify(reportService, never()).getSystemReport();
+    }
+
+    @Test
+    void system_noToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/reports/system")).andExpect(status().isUnauthorized());
     }
 
     private void givenToken(String token, String id, String email, Role role) {

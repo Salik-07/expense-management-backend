@@ -1,9 +1,12 @@
 package com.salik.expensemanagement.service;
 
 import com.salik.expensemanagement.dto.response.MonthlySummaryResponse;
+import com.salik.expensemanagement.dto.response.SystemReportResponse;
 import com.salik.expensemanagement.model.Expense;
 import com.salik.expensemanagement.model.ExpenseCategory;
 import com.salik.expensemanagement.model.ExpenseStatus;
+import com.salik.expensemanagement.model.Role;
+import com.salik.expensemanagement.model.User;
 import com.salik.expensemanagement.repository.ExpenseRepository;
 import com.salik.expensemanagement.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +70,20 @@ class ReportServiceTest {
         assertThat(summary.totalExpenses()).isZero();
         assertThat(summary.totalAmount()).isEqualTo(new BigDecimal("0.00"));
         assertThat(summary.categorySummary()).isEmpty();
+    }
+
+    @Test
+    void getSystemReport_summarizesEveryUserAndEveryExpense() {
+        when(userRepository.findAll()).thenReturn(List.of(
+                new User("u1", "Ali Khan", "ali@example.com", "$2a$10$hash", Role.EMPLOYEE, true, Instant.now()),
+                new User("u2", "System Admin", "admin@example.com", "$2a$10$hash", Role.ADMIN, true, Instant.now())));
+        when(expenseRepository.findAll()).thenReturn(List.of(expense("2500", ExpenseStatus.APPROVED)));
+
+        SystemReportResponse report = reportService.getSystemReport();
+
+        assertThat(report.usersByRole()).containsEntry(Role.EMPLOYEE, 1L).containsEntry(Role.ADMIN, 1L);
+        assertThat(report.expensesByStatus()).containsEntry(ExpenseStatus.APPROVED, 1L);
+        assertThat(report.amountByStatus()).containsEntry(ExpenseStatus.APPROVED, new BigDecimal("2500.00"));
     }
 
     private static Expense expense(String amount, ExpenseStatus status) {
