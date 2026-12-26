@@ -2,6 +2,7 @@ package com.salik.expensemanagement.controller;
 
 import com.salik.expensemanagement.dto.response.MonthlySummaryResponse;
 import com.salik.expensemanagement.dto.response.ReportJobResponse;
+import com.salik.expensemanagement.dto.response.SystemReportResponse;
 import com.salik.expensemanagement.security.CustomUserDetails;
 import com.salik.expensemanagement.service.ReportJobService;
 import com.salik.expensemanagement.service.ReportService;
@@ -22,6 +23,7 @@ import java.net.URI;
 
 /**
  * Report endpoints. Only MANAGER and ADMIN may call them: the "/api/reports/**" rule in SecurityConfig.
+ * The system report is ADMIN only: its own "/api/reports/system" rule comes before that one.
  */
 @RestController
 @RequestMapping("/api/reports")
@@ -86,5 +88,14 @@ public class ReportController {
     @GetMapping("/jobs/{jobId}")
     public ResponseEntity<ReportJobResponse> getReportJob(@PathVariable String jobId) {
         return ResponseEntity.ok(reportJobService.getJob(jobId));
+    }
+
+    /**
+     * GET /api/reports/system → 200 with the all-time overview: users by role, expenses and amounts by status,
+     * top categories. ADMIN only: MANAGER or EMPLOYEE → 403; no token → 401.
+     */
+    @GetMapping("/system")
+    public ResponseEntity<SystemReportResponse> getSystemReport() {
+        return ResponseEntity.ok(reportService.getSystemReport());
     }
 }

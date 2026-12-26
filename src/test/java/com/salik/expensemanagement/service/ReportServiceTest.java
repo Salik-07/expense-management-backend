@@ -5,6 +5,7 @@ import com.salik.expensemanagement.model.Expense;
 import com.salik.expensemanagement.model.ExpenseCategory;
 import com.salik.expensemanagement.model.ExpenseStatus;
 import com.salik.expensemanagement.repository.ExpenseRepository;
+import com.salik.expensemanagement.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,11 +28,15 @@ class ReportServiceTest {
     @Mock
     private ExpenseRepository expenseRepository;
 
+    @Mock
+    private UserRepository userRepository;
+
     private ReportService reportService;
 
     @BeforeEach
     void setUp() {
-        reportService = new ReportService(expenseRepository, new ExpenseSummaryCalculator());
+        reportService = new ReportService(expenseRepository, new ExpenseSummaryCalculator(), userRepository,
+                new SystemReportCalculator());
     }
 
     @Test
