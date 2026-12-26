@@ -749,7 +749,7 @@ Each team member or group must submit:
 - MongoDB setup instructions
 - `README.md`
 - API endpoint documentation
-- Postman collection
+- ~~Postman collection~~
 - Unit tests
 - Sample configuration files
 - ~~Database sample data~~

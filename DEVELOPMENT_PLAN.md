@@ -212,9 +212,9 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Call every endpoint with every role and compare with the permission matrix~~
 - ~~Fresh-database start: seed data and unique index created automatically~~
 
-### [ ] Step 6.2: Postman collection
-- Folders: Auth, Employee, Manager, Admin, Reports, Negative tests
-- Login requests save the token automatically; environment file with `baseUrl` and tokens
+### [x] ~~Step 6.2: Postman collection~~
+- ~~Folders: Auth, Employee, Manager, Admin, Reports, Negative tests~~
+- ~~Login requests save the token automatically; environment file with `baseUrl` and tokens~~
 
 ### [ ] Step 6.3: README and docs
 - Every heading the brief requires: description, technologies, how to run, MongoDB setup, profiles, endpoint list, auth instructions, sample login + protected request, running tests, known limitations
