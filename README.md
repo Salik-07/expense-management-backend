@@ -296,3 +296,62 @@ Example: `GET /api/expenses?status=APPROVED&category=TRAVEL&minAmount=1000&sort=
 
 Common errors: `400` bad input (the response names each wrong field), `401` not logged in,
 `403` not allowed, `404` not found, `409` conflict (e.g. email already used, or the expense is no longer `PENDING`).
+
+## How to run tests
+
+```bash
+./mvnw clean verify        # Git Bash
+.\mvnw clean verify        # PowerShell
+```
+
+This builds the app and runs all 231 tests. It needs neither MongoDB nor `JWT_SECRET`:
+the tests replace the database with mocks (stand-ins that return prepared answers).
+
+Run one test class:
+
+```bash
+./mvnw test -Dtest=ExpenseServiceTest
+```
+
+| Tests | What they check |
+|---|---|
+| `service/` | The business rules: who may do what, status changes, report totals |
+| `controller/` | Each endpoint: status codes, JSON, validation errors, who may call it |
+| `security/` | Tokens, URL rules, logged-out tokens |
+| `exception/` | Every error turns into the right status and a clear message |
+| `repository/`, `util/`, `config/` | The search query, month date ranges, the sample data |
+
+## Postman collection
+
+The `postman/` folder has a ready-made collection: 46 requests, each with a test that checks the status code.
+
+1. In Postman, click **Import** and choose both files in `postman/`.
+2. Pick the environment **"Expense Management - local"** (top right).
+3. Start the app with the `dev` profile (it adds the sample accounts).
+4. Open the collection, click **Run collection**, then **Run**.
+
+| Folder | What it covers |
+|---|---|
+| Auth | Register, log in (all 3 roles), refresh, log out |
+| Employee | Submit, view, edit, cancel, search |
+| Manager | Pending list, approve, reject, search with filters |
+| Admin | Create, change, deactivate and delete a user |
+| Reports | Monthly summary, background report, system report |
+| Negative tests | Requests that must fail: `400`, `401`, `403`, `404`, `409` |
+
+The logins save the tokens, so you never copy a token by hand. You can run it again and again.
+
+## Known limitations
+
+- **No teams.** Any manager can review any employee's expense, not just their own team's.
+- **One currency.** Amounts have no currency; all are assumed to be the same one.
+- **Reports read every expense into memory.** Fine for thousands of expenses; with millions,
+  MongoDB should do the counting itself.
+- **Background reports are lost on a crash.** A report still waiting or running when the app stops
+  stays `PENDING` or `RUNNING`; ask for a new one.
+- **Any manager or admin can view any report job** if they know its id.
+- **No protection against password guessing.** Many failed logins are not slowed down or blocked.
+- **Months are UTC months.** December means 1 December 00:00 UTC up to 1 January 00:00 UTC.
+- **Tests use mocks, not a real MongoDB.** The queries were checked by hand against MongoDB, not by automated tests.
+- **Not built (optional extras):** Swagger UI, "request more information", receipt uploads,
+  and deleting an expense (so the brief's `204` "expense deleted" case is not available).
