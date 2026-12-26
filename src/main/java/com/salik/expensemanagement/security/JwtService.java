@@ -58,6 +58,8 @@ public class JwtService {
                 .subject(email)
                 .claim(CLAIM_USER_ID, userId)
                 .claim(CLAIM_ROLE, role.name())
+                // jjwt only accepts the old java.util.Date here, so our Instant is converted at this one spot.
+                // Inside the token both become plain UTC seconds, e.g. "exp": 1767225600.
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(expirationSeconds)))
                 .signWith(key) // HS256, chosen by jjwt from the key size
