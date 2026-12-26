@@ -206,11 +206,11 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 
 ## Phase 6: Finish and deliverables
 
-### [ ] Step 6.1: Final review
-- Logging check: required events logged; no passwords, tokens or emails in logs
-- Self-check (guide §15.4): no field `@Autowired`, no `LocalDateTime`, no `double` amounts
-- Call every endpoint with every role and compare with the permission matrix
-- Fresh-database start: seed data and unique index created automatically
+### [x] ~~Step 6.1: Final review~~
+- ~~Logging check: required events logged; no passwords, tokens or emails in logs~~
+- ~~Self-check (guide §15.4): no field `@Autowired`, no `LocalDateTime`, no `double` amounts~~
+- ~~Call every endpoint with every role and compare with the permission matrix~~
+- ~~Fresh-database start: seed data and unique index created automatically~~
 
 ### [ ] Step 6.2: Postman collection
 - Folders: Auth, Employee, Manager, Admin, Reports, Negative tests

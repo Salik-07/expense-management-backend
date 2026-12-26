@@ -429,7 +429,7 @@ public interface ExpenseRepository extends MongoRepository<Expense, String> {
 }
 ```
 
-Use the repository only from the service layer. Controllers must not directly access repositories.
+~~Use the repository only from the service layer. Controllers must not directly access repositories.~~
 
 ---
 
@@ -518,15 +518,15 @@ GET /api/reports/expenses/monthly?year=2026&month=12
 
 ~~Use Spring Boot to build the application.~~
 
-### Dependency Injection
+### ~~Dependency Injection~~
 
-Use constructor-based dependency injection in:
+~~Use constructor-based dependency injection in:~~
 
-- Controllers
-- Services
-- Repositories and other Spring components where applicable
+- ~~Controllers~~
+- ~~Services~~
+- ~~Repositories and other Spring components where applicable~~
 
-Do not use field injection.
+~~Do not use field injection.~~
 
 ### Validation
 
@@ -582,9 +582,9 @@ Use Jackson for:
 
 ~~The password must never appear in an API response.~~
 
-### Logging
+### ~~Logging~~
 
-Add logging for:
+~~Add logging for:~~
 
 - ~~User registration~~
 - ~~Login attempts~~
@@ -593,13 +593,13 @@ Add logging for:
 - ~~Validation failures~~
 - ~~Unexpected exceptions~~
 
-Do not log:
+~~Do not log:~~
 
-- Passwords
-- JWT tokens
-- Sensitive user information
+- ~~Passwords~~
+- ~~JWT tokens~~
+- ~~Sensitive user information~~
 
-Example:
+~~Example:~~
 
 ```java
 log.info("Expense created successfully. expenseId={}", expenseId);
@@ -698,15 +698,15 @@ Use Mockito stubbing for repository and service dependencies.
 
 - ~~Use MongoDB for data storage.~~
 - ~~Use `MongoRepository`.~~
-- Use constructor-based dependency injection.
-- Do not use field injection.
+- ~~Use constructor-based dependency injection.~~
+- ~~Do not use field injection.~~
 - ~~Do not store passwords as plain text.~~
 - ~~Do not return passwords in API responses.~~
-- Do not log passwords or JWT tokens.
-- Do not hardcode authorization decisions inside every controller method.
-- Use Spring Security configuration for endpoint protection.
+- ~~Do not log passwords or JWT tokens.~~
+- ~~Do not hardcode authorization decisions inside every controller method.~~
+- ~~Use Spring Security configuration for endpoint protection.~~
 - ~~Use `@RestControllerAdvice` for global exception handling.~~
-- Use Java Streams where collection processing is required.
+- ~~Use Java Streams where collection processing is required.~~
 - ~~Use `Instant` for all date/time fields persisted in MongoDB.~~
 - ~~Use `BigDecimal` for monetary values.~~
 
