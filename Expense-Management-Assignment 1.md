@@ -48,7 +48,7 @@ Managers can:
 
 Admins can:
 
-- Manage users
+- ~~Manage users~~
 - ~~View all expenses~~
 - View system-level reports
 
@@ -87,7 +87,7 @@ GlobalExceptionHandler
 
 ---
 
-## 1. User Management
+## ~~1. User Management~~
 
 ~~Create a `User` model with the following fields:~~
 

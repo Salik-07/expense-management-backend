@@ -189,13 +189,13 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 
 ## Phase 5: Admin features
 
-### [ ] Step 5.1: User management
-- `GET /api/admin/users?role=` (paginated), `GET /api/admin/users/{id}`, `POST /api/admin/users` (any role)
-- `PATCH /api/admin/users/{id}/role` (can't remove the last admin → 409)
-- `PATCH /api/admin/users/{id}/status` (deactivate/reactivate; deactivating also revokes their refresh tokens)
-- `DELETE /api/admin/users/{id}` → 204; user has expenses → 409; last admin → 409; removes their refresh tokens
-- Tests: create manager, duplicate email, last-admin guard, delete user with expenses → 409
-- Manual check: create a manager and log in as them; deactivate a user → their login fails with 401; demote or delete the last admin → 409; delete a user with expenses → 409
+### [x] ~~Step 5.1: User management~~
+- ~~`GET /api/admin/users?role=` (paginated), `GET /api/admin/users/{id}`, `POST /api/admin/users` (any role)~~
+- ~~`PATCH /api/admin/users/{id}/role` (can't remove the last admin → 409)~~
+- ~~`PATCH /api/admin/users/{id}/status` (deactivate/reactivate; deactivating also revokes their refresh tokens)~~
+- ~~`DELETE /api/admin/users/{id}` → 204; user has expenses → 409; last admin → 409; removes their refresh tokens~~
+- ~~Tests: create manager, duplicate email, last-admin guard, delete user with expenses → 409~~
+- ~~Manual check: create a manager and log in as them; deactivate a user → their login fails with 401; demote or delete the last admin → 409; delete a user with expenses → 409~~
 
 ### [ ] Step 5.2: System report
 - `GET /api/reports/system` (ADMIN): users by role, expenses and amounts by status, top categories (Streams)
