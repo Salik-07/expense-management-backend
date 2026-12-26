@@ -217,9 +217,21 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
 - ~~Login requests save the token automatically; environment file with `baseUrl` and tokens~~
 
 ### [ ] Step 6.3: README and docs
-- Every heading the brief requires: description, technologies, how to run, MongoDB setup, profiles, endpoint list, auth instructions, sample login + protected request, running tests, known limitations
-- Design decisions (table above), JWT explanation, role-based authorization explanation
-- `application-example.properties` with placeholder values (sample configuration deliverable)
+- Writing rules: short sentences; tables and lists, not long paragraphs; explain each technical word in a few plain words the first time; copy-paste-ready commands; no section longer than one screen
+- README is the quick "what it is and how to use it" page; the longer explanations (task 2) go in `docs/`, linked from the README
+- Task 1: README (every heading the brief requires)
+  - 6.3.1.1 Project description, Technologies used
+  - 6.3.1.2 MongoDB configuration, How to run (`JWT_SECRET`, run command, seeded logins), Available profiles
+  - 6.3.1.3 Authentication instructions, Sample login request, Sample protected request
+  - 6.3.1.4 API endpoint list: one table (method, URL, who can call it, what it does)
+  - 6.3.1.5 How to run tests, Postman collection, Known limitations
+- Task 2: Explanations in `docs/`
+  - 6.3.2.1 Design decisions: one short "decision → why" table, from the decisions table above
+  - 6.3.2.2 How JWT works here: login, token, each request, refresh, logout
+  - 6.3.2.3 How role-based authorization works: URL rules + "own expense" checks in the service
+- Task 3: Sample configuration (a brief deliverable)
+  - 6.3.3.1 `application-example.properties` with placeholder values and one-line comments
+- Manual check: a fresh clone can be set up and run by following only the README; every link in it works
 
 ## Optional: only if time allows
 
