@@ -52,6 +52,7 @@ For the README, `docs/` and any other text written for people (not code comments
 - No section longer than one screen
 - Check every fact (versions, ports, commands) against the code before writing it
 - `README.md` is the quick "what it is and how to use it" page; longer explanations go in `docs/`, each linked from the README
+- README layout: big numbered `#` group headings (e.g. `# 2. Setup and running`, shown big and underlined), with `##` sections under them; a new section goes under the group it belongs to
 
 ## Commands
 

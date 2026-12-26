@@ -2,6 +2,8 @@
 
 A REST API where employees submit their expenses, and managers approve or reject them.
 
+# 1. About the project
+
 ## Project description
 
 | Who | What they can do |
@@ -42,6 +44,8 @@ Other features:
 | JUnit 6 + Mockito 5 | Unit tests |
 | Maven (wrapper) | Building and testing: `./mvnw`, no Maven install needed |
 | Postman | A ready-made collection for trying every endpoint |
+
+# 2. Setup and running
 
 ## Before you start
 
@@ -134,6 +138,8 @@ Run with the `test` profile:
 
 The settings live in `src/main/resources/`: `application.properties` (shared),
 `application-dev.properties` and `application-test.properties`.
+
+# 3. Authentication
 
 ## Authentication instructions
 
@@ -250,7 +256,7 @@ Without the token, the same request gives `401`:
 
 All dates are in UTC, written like `2026-12-20T09:30:00Z` (ISO-8601; the `Z` means UTC).
 
-## API endpoint list
+# 4. API endpoint list
 
 All URLs start with `http://localhost:8080`. "Own" means only expenses you submitted yourself.
 
@@ -296,6 +302,8 @@ Example: `GET /api/expenses?status=APPROVED&category=TRAVEL&minAmount=1000&sort=
 
 Common errors: `400` bad input (the response names each wrong field), `401` not logged in,
 `403` not allowed, `404` not found, `409` conflict (e.g. email already used, or the expense is no longer `PENDING`).
+
+# 5. Tests, Postman and limitations
 
 ## How to run tests
 
