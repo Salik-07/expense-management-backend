@@ -134,3 +134,118 @@ Run with the `test` profile:
 
 The settings live in `src/main/resources/`: `application.properties` (shared),
 `application-dev.properties` and `application-test.properties`.
+
+## Authentication instructions
+
+Almost every endpoint needs you to be logged in. It works like a visitor pass:
+
+1. **Log in** with `POST /api/auth/login`. You get back a `token` (the pass) and a `refreshToken`.
+2. **Send the token** with every other request, in this header:
+   `Authorization: Bearer <token>`
+3. **When it expires** (after 1 hour on `dev`), send the `refreshToken` to `POST /api/auth/refresh`
+   to get a new pair, without typing your password again.
+4. **Log out** with `POST /api/auth/logout`. Both tokens stop working.
+
+Open to everyone, no token needed: `register`, `login` and `refresh`.
+New accounts from `register` are always employees. An admin creates managers and other admins.
+
+| What went wrong | Status |
+|---|---|
+| No token, or an expired or invalid one | `401 Unauthorized` |
+| Logged in, but your role may not do this | `403 Forbidden` |
+
+How the token works inside: [docs/jwt.md](docs/jwt.md).
+
+## Sample login request
+
+Git Bash:
+
+```bash
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ali@example.com","password":"password123"}'
+```
+
+PowerShell:
+
+```powershell
+$login = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/auth/login" `
+  -ContentType "application/json" -Body '{"email":"ali@example.com","password":"password123"}'
+$login
+```
+
+Response `200 OK`:
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9.eyJqdGkiOi...",
+  "tokenType": "Bearer",
+  "expiresIn": 3600,
+  "refreshToken": "uj8ga7lM_LRkVxcbzLHBopFLOvw1z_gcSZ2__Pk18Rw"
+}
+```
+
+`expiresIn` is in seconds. A wrong email or password gives `401` with `"message": "Invalid email or password"`.
+
+## Sample protected request
+
+Get the logged-in employee's own expenses. First save the token from the login, then send it.
+
+Git Bash:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ali@example.com","password":"password123"}' \
+  | sed -E 's/.*"token":"([^"]+)".*/\1/')
+
+curl http://localhost:8080/api/expenses/my -H "Authorization: Bearer $TOKEN"
+```
+
+PowerShell (after the login above):
+
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8080/api/expenses/my" `
+  -Headers @{ Authorization = "Bearer $($login.token)" }
+```
+
+Response `200 OK`: one page of expenses (shortened here to one expense):
+
+```json
+{
+  "content": [
+    {
+      "id": "6b3014cca77ed634fcf1f4e8",
+      "title": "Client visit - Islamabad",
+      "description": "Return flight for the client meeting",
+      "amount": 18500.00,
+      "category": "TRAVEL",
+      "expenseDate": "2026-12-20T09:30:00Z",
+      "status": "PENDING",
+      "submittedBy": "6b3014caa77ed634fcf1f4e6",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "createdAt": "2026-12-26T19:26:04.153Z",
+      "rejectionReason": null
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
+Without the token, the same request gives `401`:
+
+```json
+{
+  "timestamp": "2026-12-26T19:26:04.439Z",
+  "status": 401,
+  "error": "Unauthorized",
+  "message": "Authentication required: send a valid token as 'Authorization: Bearer <token>'",
+  "path": "/api/expenses/my"
+}
+```
+
+All dates are in UTC, written like `2026-12-20T09:30:00Z` (ISO-8601; the `Z` means UTC).
