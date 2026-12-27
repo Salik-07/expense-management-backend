@@ -34,7 +34,7 @@ MongoDB runs in Docker via Docker Compose (`compose.yaml` in the project root): 
 
 ## Decisions (adopted from the guide's §14 "Gaps")
 
-The brief leaves these open. These are the defaults I'll follow unless you say otherwise. They also go into the README's "Design decisions" section.
+The brief leaves these open. These are the defaults I'll follow unless you say otherwise.
 
 | # | Topic | Decision |
 |---|---|---|
@@ -224,9 +224,8 @@ The brief leaves these open. These are the defaults I'll follow unless you say o
   - 6.3.1.4 API endpoint list: one table (method, URL, who can call it, what it does)
   - 6.3.1.5 How to run tests, Postman collection, Known limitations
 - Task 2: Explanations in `docs/`
-  - 6.3.2.1 Design decisions: one short "decision → why" table, from the decisions table above
-  - 6.3.2.2 How JWT works here: login, token, each request, refresh, logout
-  - 6.3.2.3 How role-based authorization works: URL rules + "own expense" checks in the service
+  - 6.3.2.1 How JWT works here: login, token, each request, refresh, logout
+  - 6.3.2.2 How role-based authorization works: URL rules + "own expense" checks in the service
 - Task 3: Sample configuration (a brief deliverable)
   - 6.3.3.1 `application-example.properties` with placeholder values and one-line comments
 - Manual check: a fresh clone can be set up and run by following only the README; every link in it works

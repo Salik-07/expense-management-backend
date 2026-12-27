@@ -62,7 +62,7 @@ public class JwtService {
                 // Inside the token both become plain UTC seconds, e.g. "exp": 1767225600.
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(expirationSeconds)))
-                .signWith(key) // HS256, chosen by jjwt from the key size
+                .signWith(key) // jjwt picks the algorithm from the key size: 32 bytes → HS256, 48 → HS384, 64 → HS512
                 .compact();
     }
 
