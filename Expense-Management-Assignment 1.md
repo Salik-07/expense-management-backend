@@ -2,11 +2,11 @@
 
 ## Expense Management and Approval System
 
-## Business Scenario
+## ~~Business Scenario~~
 
-Build a Spring Boot REST API that allows employees to submit expenses and managers to review, approve, or reject them.
+~~Build a Spring Boot REST API that allows employees to submit expenses and managers to review, approve, or reject them.~~
 
-The system should support:
+~~The system should support:~~
 
 - ~~User registration and login~~
 - ~~JWT-based authentication~~
@@ -17,15 +17,15 @@ The system should support:
 - ~~Monthly expense summaries~~
 - ~~Background report generation~~
 
-> **Note:** Spring Security and JWT have not been covered in class. JWT authentication and authorization should be completed as a self-learning component of this assignment.
+> ~~**Note:** Spring Security and JWT have not been covered in class. JWT authentication and authorization should be completed as a self-learning component of this assignment.~~
 
 ---
 
-## User Roles
+## ~~User Roles~~
 
-### Employee
+### ~~Employee~~
 
-Employees can:
+~~Employees can:~~
 
 - ~~Register and log in~~
 - ~~Create expenses~~
@@ -34,9 +34,9 @@ Employees can:
 - ~~Update pending expenses~~
 - ~~Cancel pending expenses~~
 
-### Manager
+### ~~Manager~~
 
-Managers can:
+~~Managers can:~~
 
 - ~~Log in~~
 - ~~View expenses submitted by employees~~
@@ -44,9 +44,9 @@ Managers can:
 - ~~Reject expenses~~
 - ~~View expense summaries~~
 
-### Admin
+### ~~Admin~~
 
-Admins can:
+~~Admins can:~~
 
 - ~~Manage users~~
 - ~~View all expenses~~
@@ -215,7 +215,7 @@ Authorization: Bearer <jwt-token>
 
 ---
 
-## 4. Expense Management
+## ~~4. Expense Management~~
 
 ~~Create an `Expense` model with the following fields:~~
 
@@ -319,7 +319,7 @@ POST /api/expenses
 
 ---
 
-## 6. Required Expense APIs
+## ~~6. Required Expense APIs~~
 
 ### ~~Get My Expenses~~
 
@@ -405,7 +405,7 @@ PATCH /api/expenses/{id}/reject
 
 ---
 
-## 7. MongoDB and Repository Requirements
+## ~~7. MongoDB and Repository Requirements~~
 
 ~~Create repositories using `MongoRepository`:~~
 
