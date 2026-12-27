@@ -675,16 +675,16 @@ spring.profiles.active=dev
 
 ---
 
-## Expected HTTP Status Codes
+## ~~Expected HTTP Status Codes~~
 
-| Scenario | Status |
+| ~~Scenario~~ | ~~Status~~ |
 |---|---|
 | ~~User registered~~ | ~~`201 CREATED`~~ |
 | ~~Login successful~~ | ~~`200 OK`~~ |
 | ~~Expense created~~ | ~~`201 CREATED`~~ |
 | ~~Data retrieved successfully~~ | ~~`200 OK`~~ |
 | ~~Expense cancelled~~ | ~~`200 OK`~~ |
-| Expense deleted successfully | `204 NO CONTENT` |
+| ~~Expense deleted successfully~~ | ~~`204 NO CONTENT`~~ |
 | ~~Invalid request~~ | ~~`400 BAD REQUEST`~~ |
 | ~~Missing or invalid token~~ | ~~`401 UNAUTHORIZED`~~ |
 | ~~Insufficient role permissions~~ | ~~`403 FORBIDDEN`~~ |

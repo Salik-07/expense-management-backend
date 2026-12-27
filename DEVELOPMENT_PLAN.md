@@ -241,11 +241,11 @@ Not required by the brief. Done after Phase 6, or skipped. The brief's "API endp
 - Short descriptions on the existing endpoints
 - Manual check: open `http://localhost:8080/swagger-ui.html`, log in, click Authorize, call a protected endpoint from the page
 
-### [ ] Step 7.2: Admin delete (D6)
-- `DELETE /api/expenses/{id}` → 204 (ADMIN only)
-- Tests: 204, 404, 403, 401, 409
-- Docs: README endpoint table and limitations, `docs/authorization.md`, Postman requests
-- Manual check: admin delete → 204; delete again → 404; manager delete → 403
+### [x] ~~Step 7.2: Admin delete (D6)~~
+- ~~`DELETE /api/expenses/{id}` → 204 (ADMIN only)~~
+- ~~Tests: 204, 404, 403, 401, 409~~
+- ~~Docs: README endpoint table and limitations, `docs/authorization.md`, Postman requests~~
+- ~~Manual check: admin delete → 204; delete again → 404; manager delete → 403~~
 
 ---
 
