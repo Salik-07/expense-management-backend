@@ -162,6 +162,8 @@ New accounts from `register` are always employees. An admin creates managers and
 
 How the token works inside: [docs/jwt.md](docs/jwt.md).
 
+How roles and permissions are checked: [docs/authorization.md](docs/authorization.md).
+
 ## Sample login request
 
 Git Bash:
