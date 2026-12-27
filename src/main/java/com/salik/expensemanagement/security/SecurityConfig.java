@@ -61,12 +61,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/expenses/my").hasRole("EMPLOYEE")
                         .requestMatchers(HttpMethod.PUT, "/api/expenses/*").hasRole("EMPLOYEE")
                         .requestMatchers(HttpMethod.PATCH, "/api/expenses/*/cancel").hasRole("EMPLOYEE")
-                        .requestMatchers(HttpMethod.POST, "/api/expenses/*/receipt").hasRole("EMPLOYEE")
 
                         // Managers and admins review
                         .requestMatchers(HttpMethod.GET, "/api/expenses/pending").hasAnyRole("MANAGER", "ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/expenses/*/approve", "/api/expenses/*/reject",
-                                "/api/expenses/*/request-info").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/expenses/*/approve", "/api/expenses/*/reject")
+                                .hasAnyRole("MANAGER", "ADMIN")
 
                         // Only admins delete expenses
                         .requestMatchers(HttpMethod.DELETE, "/api/expenses/*").hasRole("ADMIN")
@@ -78,9 +77,8 @@ public class SecurityConfig {
                         // User management
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                        // Everything else just needs a login, e.g. GET /api/expenses/{id}, GET /api/expenses
-                        // and the receipt download: every role may call them, and the service limits
-                        // employees to their own expenses.
+                        // Everything else just needs a login, e.g. GET /api/expenses/{id} and GET /api/expenses:
+                        // every role may call them, and the service limits employees to their own expenses.
                         .anyRequest().authenticated())
                 // When a URL rule refuses a request, answer with our JSON instead of Spring's empty 403:
                 //   not logged in (no token, bad or expired token) → 401 from the entry point

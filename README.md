@@ -366,5 +366,7 @@ The logins save the tokens, so you never copy a token by hand. You can run it ag
 - **No protection against password guessing.** Many failed logins are not slowed down or blocked.
 - **Months are UTC months.** December means 1 December 00:00 UTC up to 1 January 00:00 UTC.
 - **Tests use mocks, not a real MongoDB.** The queries were checked by hand against MongoDB, not by automated tests.
-- **Not built (optional extras):** Swagger UI, "request more information", receipt uploads,
-  and deleting an expense (so the brief's `204` "expense deleted" case is not available).
+- **No "request more information".** The brief's flow diagram shows it, but its statuses and APIs don't;
+  a manager rejects with a reason instead.
+- **Not built (optional extras):** Swagger UI and deleting an expense
+  (so the brief's `204` "expense deleted" case is not available).
