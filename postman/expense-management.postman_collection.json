@@ -537,6 +537,50 @@
           }
         },
         {
+          "name": "Create expense (to be deleted)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"deleteExpenseId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expenses"
+              ]
+            },
+            "description": "A duplicate entry. The Admin folder deletes it.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Taxi to airport (entered twice by mistake)\",\n  \"amount\": 2400.0,\n  \"category\": \"TRAVEL\",\n  \"expenseDate\": \"{{expenseDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Get my expenses",
           "event": [
             {
@@ -952,7 +996,7 @@
     },
     {
       "name": "Admin",
-      "description": "Logged in as admin@example.com (ADMIN): user management. Creates a user, changes it, then deletes it again.",
+      "description": "Logged in as admin@example.com (ADMIN): user management (creates a user, changes it, then deletes it again) and deleting an expense.",
       "item": [
         {
           "name": "List users",
@@ -1316,6 +1360,37 @@
               ]
             },
             "description": ""
+          }
+        },
+        {
+          "name": "Delete expense",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"No body\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expenses/{{deleteExpenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expenses",
+                "{{deleteExpenseId}}"
+              ]
+            },
+            "description": "Deletes the duplicate the Employee folder created, for good. Works in any status. Admins only: an employee cancels instead, which keeps the expense."
           }
         }
       ],
@@ -1812,6 +1887,46 @@
           }
         },
         {
+          "name": "Manager deletes expense \u2192 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expenses/{{expenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expenses",
+                "{{expenseId}}"
+              ]
+            },
+            "description": "Only admins delete expenses.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{managerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Approve twice \u2192 409",
           "event": [
             {
@@ -2097,6 +2212,46 @@
               ]
             },
             "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete expense again \u2192 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expenses/{{deleteExpenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expenses",
+                "{{deleteExpenseId}}"
+              ]
+            },
+            "description": "The Admin folder already deleted it.",
             "auth": {
               "type": "bearer",
               "bearer": [

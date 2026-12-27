@@ -10,7 +10,7 @@ A REST API where employees submit their expenses, and managers approve or reject
 |---|---|
 | **Employee** | Register, log in, submit an expense, edit or cancel it while it is still pending, see their own expenses |
 | **Manager** | See the pending expenses, approve or reject them (never their own), search all expenses, see monthly summaries |
-| **Admin** | Everything a manager can do, plus manage users and see a system-wide report |
+| **Admin** | Everything a manager can do, plus manage users, delete expenses and see a system-wide report |
 
 How an expense moves:
 
@@ -20,7 +20,8 @@ PENDING ──approve──▶ APPROVED
    └─────cancel────▶ CANCELLED  (by the employee who submitted it)
 ```
 
-Once an expense is approved, rejected or cancelled, it can't change again.
+Once an expense is approved, rejected or cancelled, it can't change again. An admin can still delete it,
+for example a duplicate entered by mistake.
 
 Other features:
 
@@ -282,6 +283,7 @@ All URLs start with `http://localhost:8080`. "Own" means only expenses you submi
 | GET | `/api/expenses/pending` | Manager, Admin | Expenses waiting for review, oldest first |
 | PATCH | `/api/expenses/{id}/approve` | Manager, Admin | Approve (never your own expense) |
 | PATCH | `/api/expenses/{id}/reject` | Manager, Admin | Reject with `{ "reason": "..." }` (never your own) |
+| DELETE | `/api/expenses/{id}` | Admin | Delete an expense for good, in any status → `204` |
 | **Reports** | | | |
 | GET | `/api/reports/expenses/monthly?year=2026&month=12` | Manager, Admin | Totals for one month |
 | POST | `/api/reports/expenses/monthly/generate?year=2026&month=12` | Manager, Admin | Build the monthly report in the background → `202` with a job id |
@@ -336,7 +338,7 @@ Run one test class:
 
 ## Postman collection
 
-The `postman/` folder has a ready-made collection: 46 requests, each with a test that checks the status code.
+The `postman/` folder has a ready-made collection: 50 requests, each with a test that checks the status code.
 
 1. In Postman, click **Import** and choose both files in `postman/`.
 2. Pick the environment **"Expense Management - local"** (top right).
@@ -348,7 +350,7 @@ The `postman/` folder has a ready-made collection: 46 requests, each with a test
 | Auth | Register, log in (all 3 roles), refresh, log out |
 | Employee | Submit, view, edit, cancel, search |
 | Manager | Pending list, approve, reject, search with filters |
-| Admin | Create, change, deactivate and delete a user |
+| Admin | Create, change, deactivate and delete a user; delete an expense |
 | Reports | Monthly summary, background report, system report |
 | Negative tests | Requests that must fail: `400`, `401`, `403`, `404`, `409` |
 
@@ -368,5 +370,6 @@ The logins save the tokens, so you never copy a token by hand. You can run it ag
 - **Tests use mocks, not a real MongoDB.** The queries were checked by hand against MongoDB, not by automated tests.
 - **No "request more information".** The brief's flow diagram shows it, but its statuses and APIs don't;
   a manager rejects with a reason instead.
-- **Not built (optional extras):** Swagger UI and deleting an expense
-  (so the brief's `204` "expense deleted" case is not available).
+- **Deleting an expense can't be undone.** There is no recycle bin or history;
+  only the app log records which admin deleted which expense.
+- **No Swagger UI** (an optional extra, not built). Use the Postman collection instead.

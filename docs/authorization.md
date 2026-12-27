@@ -9,7 +9,7 @@
 |---|---|---|
 | `EMPLOYEE` | Register yourself (always this role) | Submit, edit and cancel your own expenses; see only your own |
 | `MANAGER` | An admin creates you or changes your role | See all expenses, approve or reject them, monthly reports |
-| `ADMIN` | An admin creates you (the first one comes from the sample data) | Everything a manager can, plus users and the system report |
+| `ADMIN` | An admin creates you (the first one comes from the sample data) | Everything a manager can, plus users, deleting expenses and the system report |
 
 The full list of who may call each endpoint is in the [README](../README.md#4-api-endpoint-list).
 
@@ -44,7 +44,7 @@ All in `security/SecurityConfig`, read from top to bottom, and **the first rule 
 | `register`, `login`, `refresh` | Everyone, no token needed |
 | Submit, edit, cancel, "my expenses" | Employee |
 | Pending list, approve, reject, monthly reports | Manager, Admin |
-| System report, `/api/admin/**` | Admin |
+| System report, `/api/admin/**`, delete an expense | Admin |
 | Anything else (e.g. view one expense, search, logout) | Any logged-in user; layer 2 limits what employees see |
 
 `*` in a URL means one part (an id), `**` means everything below it.
@@ -84,4 +84,4 @@ so the caller can't tell which check stopped them.
 
 - `SecurityConfigTest` and the four controller tests call endpoints with each role and check `401` / `403`.
 - `ExpenseServiceTest` and `UserServiceTest` cover the layer-2 rules: not your expense, your own expense, the last admin.
-- Before submitting, every endpoint was called with every role and no token, and compared with this table (88 checks, all as expected).
+- Before submitting, every endpoint was called with every role and no token, and compared with this table (93 checks, all as expected).
