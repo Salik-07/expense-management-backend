@@ -206,6 +206,37 @@ public class ExpenseService {
         return expenseMapper.toResponse(saved);
     }
 
+    /**
+     * An admin deletes an expense for good, whatever its status. ADMIN only (SecurityConfig).
+     * Unknown id → 404.
+     *
+     * This is a real delete: the expense is gone from MongoDB, so it also drops out of the reports.
+     * It's meant for removing mistakes, such as a duplicate or a test entry. An employee who changes
+     * their mind cancels instead, which keeps the expense and its history.
+     *
+     * If a manager approves or rejects it at the same moment, the delete is refused with 409.
+     * It's the same version counter that stops two managers clashing (see approve above): every
+     * expense has a counter that goes up by 1 on each save.
+     *
+     *   Time  Admin (deleting)                         Manager (approving)            Counter
+     *   1     opens the expense, sees counter 0        opens it too, sees counter 0   0
+     *   2                                              clicks Approve → saved         1
+     *   3     clicks Delete: "delete it only if the
+     *         counter is still 0" → it's 1, refused    →  409                         1
+     *
+     * Why that's good: the admin decided to delete a pending expense, but it has just been approved.
+     * Without the check, the admin would silently delete an approved expense they never saw.
+     * The 409 says "this changed, reload and look again".
+     *
+     * Spring Data does the "is the counter still 0?" check inside expenseRepository.delete(expense),
+     * because the field has @Version, and GlobalExceptionHandler turns the refusal into the 409.
+     */
+    public void delete(String id, CustomUserDetails admin) {
+        Expense expense = findExpense(id);
+        expenseRepository.delete(expense);
+        log.info("Expense deleted. expenseId={}, status={}, adminId={}", id, expense.getStatus(), admin.getId());
+    }
+
     // ---------- shared rules ----------
 
     private Expense findExpense(String id) {

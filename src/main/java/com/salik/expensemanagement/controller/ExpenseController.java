@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -169,5 +170,15 @@ public class ExpenseController {
                                   @Valid @RequestBody RejectExpenseRequest request,
                                   @AuthenticationPrincipal CustomUserDetails user) {
         return expenseService.reject(id, request.reason(), user);
+    }
+
+    /**
+     * DELETE /api/expenses/{id} → 204 NO CONTENT (deleted; there is nothing to send back). ADMIN only (SecurityConfig).
+     * Unknown id → 404; a manager or employee → 403, refused by the URL rule before reaching this method.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
+        expenseService.delete(id, user);
+        return ResponseEntity.noContent().build();
     }
 }
