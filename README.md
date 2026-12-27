@@ -139,6 +139,9 @@ Run with the `test` profile:
 The settings live in `src/main/resources/`: `application.properties` (shared),
 `application-dev.properties` and `application-test.properties`.
 
+To set up a new environment (e.g. `prod`), copy the sample file `application-example.properties`:
+its comments say what to fill in. Real secrets go in environment variables, never in the file.
+
 # 3. Authentication
 
 ## Authentication instructions
