@@ -41,6 +41,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -389,6 +390,44 @@ class ExpenseServiceTest {
         assertThatThrownBy(() -> expenseService.reject("e1", "Not needed", SARA))
                 .isInstanceOf(AccessDeniedException.class);
         verify(expenseRepository, never()).save(any());
+    }
+
+    // ---------- delete ----------
+
+    @Test
+    void delete_anyStatus_deletesTheExpense() {
+        // An admin may delete an expense whatever its status, e.g. a duplicate that was already approved.
+        for (ExpenseStatus status : ExpenseStatus.values()) {
+            Expense stored = expense("e1", "ali-id", status);
+            when(expenseRepository.findById("e1")).thenReturn(Optional.of(stored));
+
+            expenseService.delete("e1", ADMIN);
+
+            verify(expenseRepository).delete(stored); // the expense it read, so the version check applies
+        }
+        verify(expenseRepository, never()).save(any()); // a real delete, not a status change
+    }
+
+    @Test
+    void delete_unknownId_throwsNotFoundAndDeletesNothing() {
+        when(expenseRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> expenseService.delete("missing", ADMIN))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Expense not found with id missing");
+        verify(expenseRepository, never()).delete(any());
+    }
+
+    @Test
+    void delete_aManagerSavedItFirst_letsTheOptimisticLockingFailureThrough() {
+        // The admin read the expense while it was PENDING; a manager approved it in the meantime,
+        // so the delete finds a newer version and fails. The exception must reach GlobalExceptionHandler (→ 409).
+        Expense stored = expense("e1", "ali-id");
+        when(expenseRepository.findById("e1")).thenReturn(Optional.of(stored));
+        doThrow(new OptimisticLockingFailureException("Version mismatch")).when(expenseRepository).delete(stored);
+
+        assertThatThrownBy(() -> expenseService.delete("e1", ADMIN))
+                .isInstanceOf(OptimisticLockingFailureException.class);
     }
 
     // ---------- search ----------

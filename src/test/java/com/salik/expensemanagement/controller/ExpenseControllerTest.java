@@ -41,13 +41,16 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -596,6 +599,59 @@ class ExpenseControllerTest {
                 .andExpect(status().isForbidden());
 
         verify(expenseService, never()).reject(any(), any(), any());
+    }
+
+    // ---------- DELETE /api/expenses/{id} ----------
+
+    @Test
+    void delete_asAdmin_returns204WithNoBodyAndPassesTheIdAndTheAdmin() throws Exception {
+        mockMvc.perform(delete("/api/expenses/e1").header("Authorization", "Bearer " + ADMIN_TOKEN))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        ArgumentCaptor<CustomUserDetails> admin = ArgumentCaptor.forClass(CustomUserDetails.class);
+        verify(expenseService).delete(eq("e1"), admin.capture());
+        assertThat(admin.getValue().getId()).isEqualTo("admin-id");
+    }
+
+    @Test
+    void delete_unknownId_returns404() throws Exception {
+        doThrow(new ResourceNotFoundException("Expense", "missing"))
+                .when(expenseService).delete(eq("missing"), any(CustomUserDetails.class));
+
+        mockMvc.perform(delete("/api/expenses/missing").header("Authorization", "Bearer " + ADMIN_TOKEN))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Expense not found with id missing"));
+    }
+
+    @Test
+    void delete_changedBySomeoneElse_returns409() throws Exception {
+        doThrow(new OptimisticLockingFailureException("Version mismatch"))
+                .when(expenseService).delete(eq("e1"), any(CustomUserDetails.class));
+
+        mockMvc.perform(delete("/api/expenses/e1").header("Authorization", "Bearer " + ADMIN_TOKEN))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("This record was changed by someone else. Reload it and try again"));
+    }
+
+    @Test
+    void delete_asManagerOrEmployee_returns403BeforeReachingTheService() throws Exception {
+        mockMvc.perform(delete("/api/expenses/e1").header("Authorization", "Bearer " + SARA_TOKEN))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("You do not have permission to perform this action"));
+        // Even the owner may not delete their own expense: they cancel it instead.
+        mockMvc.perform(delete("/api/expenses/e1").header("Authorization", "Bearer " + ALI_TOKEN))
+                .andExpect(status().isForbidden());
+
+        verify(expenseService, never()).delete(any(), any());
+    }
+
+    @Test
+    void delete_withoutToken_returns401() throws Exception {
+        mockMvc.perform(delete("/api/expenses/e1"))
+                .andExpect(status().isUnauthorized());
+
+        verify(expenseService, never()).delete(any(), any());
     }
 
     // ---------- helpers ----------
