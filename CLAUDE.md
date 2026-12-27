@@ -6,8 +6,8 @@ Guidance for Claude Code when working in this repository.
 
 Expense Management & Approval System: a Spring Boot REST API where employees submit expenses and managers approve or reject them. MongoDB storage, JWT authentication, roles EMPLOYEE / MANAGER / ADMIN.
 
-- Requirements: the brief, `Expense-Management-Assignment 1.md`. Every requirement is done, so it was removed; it is in git history (last version at commit `7884e51`). Its learning outcomes are kept in `LEARNING_OUTCOMES.md`.
-- Extra detail and gap decisions: `Expense-Management-System-Visual-Guide.pdf` (local only, not in git)
+- Requirements: the brief, `Expense-Management-Assignment 1.md`. Every requirement is done, so it was removed; it is in git history (last version at commit `7884e51`). Its learning outcomes are kept in `docs/LEARNING_OUTCOMES.md`.
+- Extra detail and gap decisions: `docs/Expense-Management-System-Visual-Guide.pdf`
 - Build plan and progress: `DEVELOPMENT_PLAN.md`. Decisions D1–D19 there are final; follow them.
 
 This is the owner's final assignment for learning Java and Spring Boot. Build it like a real production app, but keep it simple: no over-engineering.

@@ -32,9 +32,6 @@ build/
 ### VS Code ###
 .vscode/
 
-### Assignment brief ###
-/Expense-Management-System-Visual-Guide.pdf
-
 ### Postman app (its own local files, not part of the project) ###
 /.postman/
 /postman/globals/

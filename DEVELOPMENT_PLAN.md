@@ -1,6 +1,6 @@
 # Development Plan: Expense Management & Approval System
 
-Built from `Expense-Management-Assignment 1.md` (the brief; fully done and removed, see git history) and `Expense-Management-System-Visual-Guide.pdf` (the guide).
+Built from `Expense-Management-Assignment 1.md` (the brief; fully done and removed, see git history) and `docs/Expense-Management-System-Visual-Guide.pdf` (the guide).
 
 **How we work:** one step at a time. Each step is one small, reviewable change that builds and passes its tests. You review it, ask questions, and then I commit and push. Inside a step, each finished task is also reviewed, committed and pushed before the next task starts. Tests are written in the same step as the feature they cover, not saved for the end. Each step also lists a **Manual check**: what to try by hand (Postman or DataGrip) before approving the commit.
 
