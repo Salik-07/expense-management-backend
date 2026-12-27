@@ -741,38 +741,38 @@ Manager Reviews Expense
 
 ---
 
-## Deliverables
+## ~~Deliverables~~
 
-Each team member or group must submit:
+~~Each team member or group must submit:~~
 
-- Complete Spring Boot source code
-- MongoDB setup instructions
-- `README.md`
-- API endpoint documentation
+- ~~Complete Spring Boot source code~~
+- ~~MongoDB setup instructions~~
+- ~~`README.md`~~
+- ~~API endpoint documentation~~
 - ~~Postman collection~~
-- Unit tests
-- Sample configuration files
+- ~~Unit tests~~
+- ~~Sample configuration files~~
 - ~~Database sample data~~
-- Explanation of JWT implementation
-- Explanation of role-based authorization
+- ~~Explanation of JWT implementation~~
+- ~~Explanation of role-based authorization~~
 
 ---
 
-## README Requirements
+## ~~README Requirements~~
 
-The `README.md` must include:
+~~The `README.md` must include:~~
 
-- Project description
-- Technologies used
-- How to run the application
-- MongoDB configuration
-- Available profiles
-- API endpoint list
-- Authentication instructions
-- Sample login request
-- Sample protected request
-- How to run tests
-- Known limitations
+- ~~Project description~~
+- ~~Technologies used~~
+- ~~How to run the application~~
+- ~~MongoDB configuration~~
+- ~~Available profiles~~
+- ~~API endpoint list~~
+- ~~Authentication instructions~~
+- ~~Sample login request~~
+- ~~Sample protected request~~
+- ~~How to run tests~~
+- ~~Known limitations~~
 
 ---
 
