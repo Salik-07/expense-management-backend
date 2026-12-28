@@ -6,6 +6,8 @@ import com.salik.expensemanagement.dto.response.SystemReportResponse;
 import com.salik.expensemanagement.security.CustomUserDetails;
 import com.salik.expensemanagement.service.ReportJobService;
 import com.salik.expensemanagement.service.ReportService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ import java.net.URI;
  * Report endpoints. Only MANAGER and ADMIN may call them: the "/api/reports/**" rule in SecurityConfig.
  * The system report is ADMIN only: its own "/api/reports/system" rule comes before that one.
  */
+@Tag(name = "Reports", description = "Monthly summaries (manager, admin) and the system report (admin)")
 @RestController
 @RequestMapping("/api/reports")
 @RequiredArgsConstructor
@@ -43,6 +46,7 @@ public class ReportController {
      *   - no token → 401; EMPLOYEE → 403
      *
      */
+    @Operation(summary = "Totals for one month (manager, admin)")
     @GetMapping("/expenses/monthly")
     public ResponseEntity<MonthlySummaryResponse> getMonthlySummary(
             @RequestParam
@@ -62,6 +66,7 @@ public class ReportController {
      *
      * Same year and month rules as the monthly endpoint above (400). Report queue full → 503.
      */
+    @Operation(summary = "Build the monthly report in the background: 202 with a job id (manager, admin)")
     @PostMapping("/expenses/monthly/generate")
     public ResponseEntity<ReportJobResponse> generateMonthlyReport(
             @RequestParam
@@ -85,6 +90,7 @@ public class ReportController {
      * GET /api/reports/jobs/{jobId} → 200 with the job: PENDING or RUNNING (not ready yet, ask again),
      * COMPLETED (with the result) or FAILED (with a short error message). Unknown id → 404.
      */
+    @Operation(summary = "Check a background report; the result is there once COMPLETED (manager, admin)")
     @GetMapping("/jobs/{jobId}")
     public ResponseEntity<ReportJobResponse> getReportJob(@PathVariable String jobId) {
         return ResponseEntity.ok(reportJobService.getJob(jobId));
@@ -94,6 +100,7 @@ public class ReportController {
      * GET /api/reports/system → 200 with the all-time overview: users by role, expenses and amounts by status,
      * top categories. ADMIN only: MANAGER or EMPLOYEE → 403; no token → 401.
      */
+    @Operation(summary = "All-time totals: users by role, expenses by status, top categories (admin)")
     @GetMapping("/system")
     public ResponseEntity<SystemReportResponse> getSystemReport() {
         return ResponseEntity.ok(reportService.getSystemReport());

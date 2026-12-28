@@ -10,8 +10,11 @@ import com.salik.expensemanagement.model.ExpenseCategory;
 import com.salik.expensemanagement.model.ExpenseStatus;
 import com.salik.expensemanagement.security.CustomUserDetails;
 import com.salik.expensemanagement.service.ExpenseService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.SortDefault;
@@ -40,6 +43,7 @@ import java.time.Instant;
  * The @AuthenticationPrincipal parameter is the logged-in user that JwtAuthenticationFilter put
  * in the SecurityContext.
  */
+@Tag(name = "Expenses", description = "Submit, review and search expenses")
 @RestController
 @RequestMapping("/api/expenses")
 @RequiredArgsConstructor
@@ -54,6 +58,7 @@ public class ExpenseController {
      * The Location header holds the new expense's URL, e.g. Location: http://localhost:8080/api/expenses/6759b3c4...
      * This is the REST convention for 201: "it was created, and here is where to find it".
      */
+    @Operation(summary = "Submit an expense (employee); it starts as PENDING")
     @PostMapping
     public ResponseEntity<ExpenseResponse> create(@Valid @RequestBody CreateExpenseRequest request,
                                                   @AuthenticationPrincipal CustomUserDetails user) {
@@ -77,6 +82,7 @@ public class ExpenseController {
      * "2026-12-01T00:00:00Z" → Instant, "1000" → BigDecimal.
      * No ?sort → newest expenseDate first (when the money was spent).
      */
+    @Operation(summary = "Search expenses; every filter is optional (employees: only their own)")
     @GetMapping
     public PageResponse<ExpenseResponse> search(
             @RequestParam(required = false) ExpenseStatus status,
@@ -86,7 +92,7 @@ public class ExpenseController {
             @RequestParam(required = false) BigDecimal minAmount,
             @RequestParam(required = false) BigDecimal maxAmount,
             @AuthenticationPrincipal CustomUserDetails user,
-            @SortDefault(sort = "expenseDate", direction = Sort.Direction.DESC) Pageable pageable) {
+            @ParameterObject @SortDefault(sort = "expenseDate", direction = Sort.Direction.DESC) Pageable pageable) {
         ExpenseFilter filter = new ExpenseFilter(status, category, from, to, minAmount, maxAmount);
         return expenseService.search(filter, user, pageable);
     }
@@ -100,10 +106,11 @@ public class ExpenseController {
      *   - No ?size → 20 per page, never more than 100 (set in application.properties).
      * Why not @PageableDefault? It would also change the page size to 10.
      */
+    @Operation(summary = "Your own expenses, newest first (employee)")
     @GetMapping("/my")
     public PageResponse<ExpenseResponse> getMyExpenses(
             @AuthenticationPrincipal CustomUserDetails user,
-            @SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @ParameterObject @SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return expenseService.getMyExpenses(user, pageable);
     }
 
@@ -114,9 +121,10 @@ public class ExpenseController {
      * No ?sort → oldest first, so whoever waited longest is reviewed first.
      * "/pending" doesn't clash with "/{id}": Spring picks the exact path before the {id} pattern.
      */
+    @Operation(summary = "Expenses waiting for review, oldest first (manager, admin)")
     @GetMapping("/pending")
     public PageResponse<ExpenseResponse> getPendingExpenses(
-            @SortDefault(sort = "createdAt", direction = Sort.Direction.ASC) Pageable pageable) {
+            @ParameterObject @SortDefault(sort = "createdAt", direction = Sort.Direction.ASC) Pageable pageable) {
         return expenseService.getPendingExpenses(pageable);
     }
 
@@ -125,6 +133,7 @@ public class ExpenseController {
      * Unknown id → 404; an employee asking for someone else's expense → 403. Any logged-in role
      * may call this URL; the "own expense" rule is in ExpenseService.
      */
+    @Operation(summary = "One expense (employees: only their own)")
     @GetMapping("/{id}")
     public ExpenseResponse getById(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
         return expenseService.getById(id, user);
@@ -134,6 +143,7 @@ public class ExpenseController {
      * PUT /api/expenses/{id} → 200 with the updated expense. EMPLOYEE only (SecurityConfig).
      * Invalid fields → 400; unknown id → 404; not the owner → 403; not PENDING any more → 409.
      */
+    @Operation(summary = "Edit your expense, only while PENDING (employee)")
     @PutMapping("/{id}")
     public ExpenseResponse update(@PathVariable String id,
                                   @Valid @RequestBody UpdateExpenseRequest request,
@@ -146,6 +156,7 @@ public class ExpenseController {
      * No body needed. Unknown id → 404; not the owner → 403; not PENDING any more → 409.
      * PATCH, not PUT: it changes one thing (the status), it doesn't replace the expense.
      */
+    @Operation(summary = "Cancel your expense, only while PENDING (employee)")
     @PatchMapping("/{id}/cancel")
     public ExpenseResponse cancel(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
         return expenseService.cancel(id, user);
@@ -155,6 +166,7 @@ public class ExpenseController {
      * PATCH /api/expenses/{id}/approve → 200 with the expense, now APPROVED. MANAGER and ADMIN only (SecurityConfig).
      * No body needed. Unknown id → 404; the reviewer's own expense → 403; not PENDING any more → 409.
      */
+    @Operation(summary = "Approve an expense (manager, admin; never your own)")
     @PatchMapping("/{id}/approve")
     public ExpenseResponse approve(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
         return expenseService.approve(id, user);
@@ -165,6 +177,7 @@ public class ExpenseController {
      * MANAGER and ADMIN only (SecurityConfig).
      * Missing or blank reason → 400; unknown id → 404; the reviewer's own expense → 403; not PENDING any more → 409.
      */
+    @Operation(summary = "Reject an expense with a reason (manager, admin; never your own)")
     @PatchMapping("/{id}/reject")
     public ExpenseResponse reject(@PathVariable String id,
                                   @Valid @RequestBody RejectExpenseRequest request,
@@ -176,6 +189,7 @@ public class ExpenseController {
      * DELETE /api/expenses/{id} → 204 NO CONTENT (deleted; there is nothing to send back). ADMIN only (SecurityConfig).
      * Unknown id → 404; a manager or employee → 403, refused by the URL rule before reaching this method.
      */
+    @Operation(summary = "Delete an expense for good, in any status (admin)")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id, @AuthenticationPrincipal CustomUserDetails user) {
         expenseService.delete(id, user);
