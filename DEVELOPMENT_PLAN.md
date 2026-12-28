@@ -239,6 +239,7 @@ Not required by the brief. Done after Phase 6, or skipped. The brief's "API endp
 - OpenAPI config: title/version + Bearer auth scheme ("Authorize" button)
 - Permit `/swagger-ui/**` and `/v3/api-docs/**` in `SecurityConfig`
 - Short descriptions on the existing endpoints
+- Docs: README Swagger UI section, technologies and limitations, `docs/authorization.md`
 - Manual check: open `http://localhost:8080/swagger-ui.html`, log in, click Authorize, call a protected endpoint from the page
 
 ### [x] ~~Step 7.2: Admin delete (D6)~~

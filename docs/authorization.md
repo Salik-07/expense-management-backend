@@ -41,7 +41,7 @@ All in `security/SecurityConfig`, read from top to bottom, and **the first rule 
 
 | URLs | Who |
 |---|---|
-| `register`, `login`, `refresh` | Everyone, no token needed |
+| `register`, `login`, `refresh`, the Swagger UI page | Everyone, no token needed |
 | Submit, edit, cancel, "my expenses" | Employee |
 | Pending list, approve, reject, monthly reports | Manager, Admin |
 | System report, `/api/admin/**`, delete an expense | Admin |

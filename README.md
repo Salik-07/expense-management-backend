@@ -44,6 +44,7 @@ Other features:
 | Lombok | Writing common Java code (getters, constructors) for us |
 | JUnit 6 + Mockito 5 | Unit tests |
 | Maven (wrapper) | Building and testing: `./mvnw`, no Maven install needed |
+| springdoc-openapi 3.3 | The Swagger UI page: every endpoint listed and tried from the browser |
 | Postman | A ready-made collection for trying every endpoint |
 
 # 2. Setup and running
@@ -310,6 +311,19 @@ Example: `GET /api/expenses?status=APPROVED&category=TRAVEL&minAmount=1000&sort=
 Common errors: `400` bad input (the response names each wrong field), `401` not logged in,
 `403` not allowed, `404` not found, `409` conflict (e.g. email already used, or the expense is no longer `PENDING`).
 
+## Swagger UI
+
+Swagger UI is a web page that lists every endpoint above and lets you try them from the browser.
+
+1. Start the app and open http://localhost:8080/swagger-ui.html
+2. Open **Auth → `POST /api/auth/login`**, click **Try it out**, enter a sample account from
+   [How to run](#how-to-run), and click **Execute**.
+3. Copy the `token` from the response.
+4. Click **Authorize** (top right), paste the token without `Bearer `, click **Authorize**, then **Close**.
+
+Every request from the page now sends your token. Endpoints with a lock need it;
+`register`, `login` and `refresh` don't. The page itself is open to everyone: it only lists the endpoints.
+
 # 5. Tests, Postman and limitations
 
 ## How to run tests
@@ -372,4 +386,5 @@ The logins save the tokens, so you never copy a token by hand. You can run it ag
   a manager rejects with a reason instead.
 - **Deleting an expense can't be undone.** There is no recycle bin or history;
   only the app log records which admin deleted which expense.
-- **No Swagger UI** (an optional extra, not built). Use the Postman collection instead.
+- **Swagger UI is public.** Anyone can see the list of endpoints (not the data). On a real server you would
+  switch it off with `springdoc.api-docs.enabled=false` and `springdoc.swagger-ui.enabled=false`.
