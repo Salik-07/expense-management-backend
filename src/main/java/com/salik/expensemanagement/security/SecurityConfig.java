@@ -56,6 +56,11 @@ public class SecurityConfig {
                         // /error must stay open, or errors on public URLs turn into confusing 401/403s.
                         .requestMatchers("/api/auth/**", "/error").permitAll()
 
+                        // Public: the Swagger UI page and the API description it reads (/v3/api-docs).
+                        // They only show which endpoints exist; trying a protected one from the page
+                        // still needs a token, pasted in with the page's "Authorize" button.
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+
                         // Employees submit and manage their own expenses (the service checks "own")
                         .requestMatchers(HttpMethod.POST, "/api/expenses").hasRole("EMPLOYEE")
                         .requestMatchers(HttpMethod.GET, "/api/expenses/my").hasRole("EMPLOYEE")

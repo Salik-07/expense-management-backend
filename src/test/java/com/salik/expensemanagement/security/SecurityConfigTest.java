@@ -137,6 +137,25 @@ class SecurityConfigTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void swaggerUrls_noToken_areAllowed() throws Exception {
+        // The page, its files and the API description it loads, as a browser asks for them
+        for (String url : new String[]{"/swagger-ui.html", "/swagger-ui/index.html", "/v3/api-docs",
+                "/v3/api-docs/swagger-config"}) {
+            mockMvc.perform(get(url))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void swaggerUrls_doNotOpenTheApi() throws Exception {
+        // Opening the docs must not open anything else: an API URL still needs a token
+        mockMvc.perform(get("/api/expenses/my"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/v3/other"))
+                .andExpect(status().isUnauthorized());
+    }
+
     // ---------- 403: logged in, wrong role ----------
 
     @Test
@@ -270,6 +289,13 @@ class SecurityConfigTest {
 
         @GetMapping("/api/admin/users")
         String users() {
+            return "ok";
+        }
+
+        // Stand-ins for springdoc's URLs (springdoc isn't started in this test)
+        @GetMapping({"/swagger-ui.html", "/swagger-ui/index.html", "/v3/api-docs", "/v3/api-docs/swagger-config",
+                "/v3/other"})
+        String swagger() {
             return "ok";
         }
     }
