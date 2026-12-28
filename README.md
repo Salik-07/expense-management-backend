@@ -388,3 +388,16 @@ The logins save the tokens, so you never copy a token by hand. You can run it ag
   only the app log records which admin deleted which expense.
 - **Swagger UI is public.** Anyone can see the list of endpoints (not the data). On a real server you would
   switch it off with `springdoc.api-docs.enabled=false` and `springdoc.swagger-ui.enabled=false`.
+
+# 6. Development notes
+
+## Claude Code session
+
+This project was built with Claude Code, an AI coding assistant that runs in the terminal.
+
+| Item | Value |
+|---|---|
+| Session ID | `474455a8-dd6c-4fa0-99e2-a3fd0f974835` |
+| Resume command | `claude --resume 474455a8-dd6c-4fa0-99e2-a3fd0f974835` |
+
+The resume command works only on the computer where the session was made, because the chat history is saved there.
